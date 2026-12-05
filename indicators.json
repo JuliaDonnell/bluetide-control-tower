@@ -1,0 +1,1458 @@
+{
+  "schema_version": 1,
+  "framework_date": "2026-12-05",
+  "threshold_policy": "Thresholds are proposed management thresholds set by the project team unless tagged ESTABLISHED (the team's Milestone 5-6 contingency triggers). None is a regulatory, food-safety or carrier requirement.",
+  "categories": [
+    {
+      "id": "C1",
+      "name": "Country & Political Risk",
+      "presenter": "Person 1"
+    },
+    {
+      "id": "C2",
+      "name": "Supplier Risk",
+      "presenter": "Person 1"
+    },
+    {
+      "id": "C3",
+      "name": "Trade & Tariff Risk",
+      "presenter": "Person 3"
+    },
+    {
+      "id": "C4",
+      "name": "Transportation & Route Risk",
+      "presenter": "Person 2"
+    },
+    {
+      "id": "C5",
+      "name": "Weather & Climate Risk",
+      "presenter": "Person 2"
+    },
+    {
+      "id": "C6",
+      "name": "Security & Cyber Risk",
+      "presenter": "Person 4"
+    },
+    {
+      "id": "C7",
+      "name": "Financial Risk",
+      "presenter": "Person 3"
+    },
+    {
+      "id": "C8",
+      "name": "Sustainability & ESG Risk",
+      "presenter": "Person 4"
+    }
+  ],
+  "indicators": [
+    {
+      "id": "1.1",
+      "category": "C1",
+      "name": "WGI Political Stability score",
+      "unit": "score (0-100)",
+      "definition": "World Bank Worldwide Governance Indicators, Political Stability and Absence of Violence/Terrorism, 0-100 score scale (2025 revision).",
+      "relevance": "Unrest can close Ruta 5 or Santiago access roads and stall the concessions and permits AquaChile's farms depend on.",
+      "type": "Lagging",
+      "type_justification": "Compiled from surveys and expert ratings of the prior year.",
+      "data_class": "LIVE",
+      "fetcher": "wb_wgi",
+      "source_name": "World Bank, Worldwide Governance Indicators (API indicator GOV_WGI_PV.SC)",
+      "source_url": "https://data.worldbank.org/indicator/GOV_WGI_PV_SC?locations=CL",
+      "frequency": "Annual",
+      "stale_basis": "observed",
+      "stale_hours": 17520,
+      "expire_hours": 26400,
+      "owner": "Procurement / sourcing lead",
+      "thresholds": {
+        "normal_text": ">= 60.0",
+        "warning_text": "45.0 to < 60.0",
+        "critical_text": "< 45.0",
+        "critical_if": [
+          {
+            "op": "<",
+            "value": 45.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": "<",
+            "value": 60.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Review at the annual update; no action.",
+        "warning": "Procurement lead notes the drop in the risk log and briefs the supply chain manager.",
+        "critical": "Procurement lead notifies the supply chain director and drafts a dual-country sourcing option within 10 business days."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Supply chain manager",
+          "deadline": "Within 5 business days"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 24 hours"
+        }
+      },
+      "api_auth": "World Bank Indicators API v2; no key required.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "1.2",
+      "category": "C1",
+      "name": "U.S. State Dept travel advisory level, Chile",
+      "unit": "level (1-4)",
+      "definition": "Current U.S. Department of State travel advisory level for Chile (1 = exercise normal precautions, 4 = do not travel) and its risk indicators.",
+      "relevance": "A level increase or a new Unrest indicator signals protests or crime that can disrupt trucking, airport access and audit travel.",
+      "type": "Leading",
+      "type_justification": "Advisories are raised when conditions deteriorate, before disruption reaches shipments.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "U.S. Department of State, Chile Travel Advisory",
+      "source_url": "https://travel.state.gov/en/international-travel/travel-advisories/chile.html",
+      "frequency": "As issued; owner checks weekly",
+      "stale_basis": "checked",
+      "stale_hours": 336,
+      "expire_hours": 1440,
+      "owner": "Procurement / sourcing lead",
+      "thresholds": {
+        "normal_text": "Level 1 or 2",
+        "warning_text": "Level 3, or a new risk indicator added at Level 2 within 30 days (owner escalation)",
+        "critical_text": "Level 4, or Level 3 naming Los Lagos or the Santiago Metropolitan Region (owner escalation)",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 4
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 3
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Weekly check; no action.",
+        "warning": "Procurement lead confirms with AquaChile that plant and trucking operations are normal and informs logistics.",
+        "critical": "Procurement lead notifies the supply chain director and freight forwarder; hold new orders and evaluate Camanchaca plant locations within 24 hours."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Logistics team (freight forwarder ops lead)",
+          "deadline": "Within 24 hours"
+        },
+        "critical": {
+          "recipients": "Supply chain director; freight forwarder",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "No public API verified; manual entry from the advisory page.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "1.3",
+      "category": "C1",
+      "name": "Sovereign rating outlooks (S&P, Moody's, Fitch)",
+      "unit": "negative outlooks/watches (count)",
+      "definition": "Number of the three major agencies with a negative outlook or negative watch on Chile's long-term foreign-currency rating. Downgrades are entered as owner escalations.",
+      "relevance": "A downgrade or negative outlook signals fiscal or political stress that typically moves the peso, credit costs and supplier financing.",
+      "type": "Leading",
+      "type_justification": "Outlook changes signal a likely rating change 6-24 months ahead.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "Chile Ministry of Finance announcements of agency actions",
+      "source_url": "https://www.hacienda.cl/english/news-and-events/news/7970029dbbda6",
+      "frequency": "As issued; owner checks monthly",
+      "stale_basis": "checked",
+      "stale_hours": 1080,
+      "expire_hours": 2880,
+      "owner": "Finance analyst",
+      "thresholds": {
+        "normal_text": "0 negative outlooks and no downgrade in 12 months",
+        "warning_text": "1 or more negative outlooks/watches, or a 1-notch downgrade (owner escalation)",
+        "critical_text": "Downgrade of 2+ notches in 12 months or any rating below BBB-/Baa3 (owner escalation); or all 3 agencies negative",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 3
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Monthly check; no action.",
+        "warning": "Finance analyst reviews peso exposure (7.1) and supplier payment terms and briefs the team.",
+        "critical": "Finance analyst notifies the supply chain director; procurement reviews supplier credit and payment terms within 5 business days."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Project team",
+          "deadline": "Within 3 business days"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 24 hours"
+        }
+      },
+      "api_auth": "Agency data feeds are paid; manual entry from free announcements.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "2.1",
+      "category": "C2",
+      "name": "FDA import refusals / import-alert listing, supplier",
+      "unit": "supplier refusals (90 days)",
+      "definition": "FDA import refusals in the last 90 days naming AquaChile, Planta Cardonal or Salmones Camanchaca. An import-alert listing, or 3+ refusals of Chilean salmon from any firm, is entered as an owner escalation.",
+      "relevance": "A refusal or import alert means fillets can be held at entry, which a 12-18 day shelf life cannot absorb.",
+      "type": "Leading",
+      "type_justification": "Refusals and alert listings precede detentions of later shipments.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "FDA Data Dashboard (import refusals) and FDA Import Alerts",
+      "source_url": "https://datadashboard.fda.gov/oii/cd/imprefusals.htm",
+      "frequency": "Weekly",
+      "stale_basis": "checked",
+      "stale_hours": 336,
+      "expire_hours": 2160,
+      "owner": "QA / food-safety lead",
+      "thresholds": {
+        "normal_text": "0 refusals in 90 days and no import-alert listing",
+        "warning_text": "1 supplier refusal in 90 days, or 3+ Chilean salmon refusals from any firm (owner escalation)",
+        "critical_text": "2+ supplier refusals in 90 days, or supplier/facility placed on an import alert (owner escalation)",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 2
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Weekly check; no action.",
+        "warning": "QA lead requests the refusal reason and corrective action from AquaChile and alerts the customs broker.",
+        "critical": "QA lead stops dispatch and notifies procurement and the broker; procurement starts Camanchaca backup qualification within 24 hours."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "AquaChile QA contact; customs broker",
+          "deadline": "Within 48 hours (broker same day)"
+        },
+        "critical": {
+          "recipients": "Procurement lead; customs broker",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "FDA Data Dashboard API requires an approved email and an FDA-issued key (OII Unified Logon). Manual until approved.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "2.2",
+      "category": "C2",
+      "name": "New SMA enforcement actions, AquaChile",
+      "unit": "new actions (90 days)",
+      "definition": "New charges, compliance programs that cut production, or sanctions issued by Chile's Superintendencia del Medio Ambiente (SMA) against AquaChile entities in the last 90 days.",
+      "relevance": "Overproduction cases can force harvest cuts at specific farms. AquaChile scored 2/5 on compliance in Milestone 2.",
+      "type": "Leading",
+      "type_justification": "Charges and ordered production cuts precede reduced harvest volumes.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "SMA public enforcement register (SNIFA)",
+      "source_url": "https://snifa.sma.gob.cl",
+      "frequency": "Monthly check",
+      "stale_basis": "checked",
+      "stale_hours": 1080,
+      "expire_hours": 2880,
+      "owner": "Procurement / sourcing lead",
+      "thresholds": {
+        "normal_text": "0 new actions in 90 days",
+        "warning_text": "1 or more new charges, or an approved compliance program that cuts production",
+        "critical_text": "A 'gravisima' charge, concession revoked/suspended, or ordered cuts > 10% of AquaChile Atlantic harvest (owner escalation)",
+        "critical_if": [],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Monthly check; no action.",
+        "warning": "Procurement lead asks AquaChile to confirm our order volume is unaffected and logs it for the ESG review.",
+        "critical": "Procurement lead notifies the supply chain director and requests a capacity quote from Camanchaca within 3 business days."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "AquaChile commercial contact",
+          "deadline": "Within 5 business days"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 24 hours"
+        }
+      },
+      "api_auth": "No SNIFA API verified; manual search by company name.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "2.3",
+      "category": "C2",
+      "name": "Agrosuper net financial debt / EBITDA (parent proxy)",
+      "unit": "x",
+      "definition": "Net financial debt divided by trailing-12-month EBITDA for Empresas Agrosuper, AquaChile's parent, as filed with Chile's CMF. Parent-company proxy, not AquaChile standalone.",
+      "relevance": "High leverage limits the parent's ability to fund biomass and plants through bad harvests.",
+      "type": "Lagging",
+      "type_justification": "Reports a finished quarter.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "Agrosuper investor relations, Analisis Razonado (CMF filing)",
+      "source_url": "https://www.agrosuper.com/inversionistas/wp-content/uploads/2023/01/Analisis-Razonado-Matriz-Agrosuper_-1T26.pdf",
+      "frequency": "Quarterly",
+      "stale_basis": "observed",
+      "stale_hours": 4800,
+      "expire_hours": 9600,
+      "owner": "Finance analyst",
+      "thresholds": {
+        "normal_text": "< 1.5x",
+        "warning_text": "1.5x to 2.5x",
+        "critical_text": "> 2.5x",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 2.5
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1.5
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Quarterly update; no action.",
+        "warning": "Finance analyst reviews the filing and briefs procurement.",
+        "critical": "Finance analyst notifies the supply chain director; procurement asks for supply guarantees and readies Camanchaca as an active second source."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Procurement lead",
+          "deadline": "Within 5 business days"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 48 hours"
+        }
+      },
+      "api_auth": "No API; CMF filings and company PDF.",
+      "proxy_note": "Parent-company proxy (Empresas Agrosuper), not an AquaChile standalone figure.",
+      "proposed_note": ""
+    },
+    {
+      "id": "3.1",
+      "category": "C3",
+      "name": "Section 301 additional duty, Chilean HTS 0304.41.00.10",
+      "unit": "% ad valorem",
+      "definition": "Additional ad valorem duty applied to products of Chile under HTSUS heading 9903.05.30, on top of the 0% base rate. Policy-level rate; product-level applicability must be confirmed by the customs broker.",
+      "relevance": "Duty is assessed on the $45,000 customs value; each percentage point adds $450 per shipment.",
+      "type": "Leading",
+      "type_justification": "Rate changes are published before they apply, and today's rate sets the next shipment's duty.",
+      "data_class": "LIVE",
+      "fetcher": "usitc_301",
+      "source_name": "USITC Harmonized Tariff Schedule (9903.05.30); USTR FR 2026-15181; CBP CSMS #69326983",
+      "source_url": "https://hts.usitc.gov/search?query=9903.05.30",
+      "frequency": "On change; checked daily",
+      "stale_basis": "retrieved",
+      "stale_hours": 72,
+      "expire_hours": 720,
+      "owner": "Trade compliance lead (customs broker liaison)",
+      "thresholds": {
+        "normal_text": "<= 12.5% (at or below the model)",
+        "warning_text": "> 12.5% to < 22.5%, or a published change effective within 30 days (owner escalation)",
+        "critical_text": ">= 22.5% (Milestone 3 stress case: landed cost $75,161.88)",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 22.5
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">",
+            "value": 12.5
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "If the rate falls below 12.5% (exemption), finance recomputes landed cost (7.3) within 24 hours.",
+        "warning": "Trade compliance lead confirms the line-level rate with the broker; finance recomputes landed cost; procurement informed the same day.",
+        "critical": "Trade compliance lead notifies the supply chain director; finance reruns landed cost and price review within 24 hours; procurement opens price-sharing talks with AquaChile within 48 hours."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Customs broker; finance analyst; procurement lead",
+          "deadline": "Within 24 hours"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "USITC HTS REST API (hts.usitc.gov/reststop/search); no key.",
+      "tariff_tiers": true,
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "3.2",
+      "category": "C3",
+      "name": "New Federal Register notices on Chile trade",
+      "unit": "notices (7 days)",
+      "definition": "Count of Federal Register documents in the last 7 days from USTR, CBP or the International Trade Administration matching 'Chile' or 'salmon'. Any hit needs owner review; final actions changing our duty are owner escalations.",
+      "relevance": "Exemption lists and rate changes reach us first through these notices; Chile and the U.S. were negotiating salmon exemptions in late 2026.",
+      "type": "Leading",
+      "type_justification": "Proposals and final actions are published before entry dates.",
+      "data_class": "LIVE",
+      "fetcher": "fr_notices",
+      "source_name": "Federal Register API (USTR, CBP, ITA)",
+      "source_url": "https://www.federalregister.gov/developers/documentation/api/v1",
+      "frequency": "Daily",
+      "stale_basis": "retrieved",
+      "stale_hours": 72,
+      "expire_hours": 240,
+      "owner": "Trade compliance lead",
+      "thresholds": {
+        "normal_text": "0 matching notices in 7 days",
+        "warning_text": "1 or more matching notices (review required)",
+        "critical_text": "A final action changing our duty or salmon exemption status, effective within 30 days (owner escalation)",
+        "critical_if": [],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Daily automated scan; no action.",
+        "warning": "Trade compliance lead reviews each notice, summarizes it and notes any comment deadline.",
+        "critical": "Trade compliance lead notifies finance and procurement and triggers the 3.1 response."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Project team",
+          "deadline": "Within 2 business days"
+        },
+        "critical": {
+          "recipients": "Finance analyst; procurement lead",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "Federal Register API; no key. CBP CSMS messages are email-only (manual).",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "3.3",
+      "category": "C3",
+      "name": "U.S. imports of HTS 0304.41 from Chile, YoY",
+      "unit": "% change YoY",
+      "definition": "Monthly U.S. general import value of fresh or chilled salmon fillets (HS 030441) from Chile, percent change versus the same month a year earlier.",
+      "relevance": "A sharp fall shows Chilean exporters diverting fish to other markets under the tariff, tightening supply and freight space for U.S. buyers.",
+      "type": "Lagging",
+      "type_justification": "Reports trade that has already occurred.",
+      "data_class": "LIVE",
+      "fetcher": "census_salmon",
+      "source_name": "U.S. Census Bureau, International Trade API (imports/hs)",
+      "source_url": "https://api.census.gov/data/timeseries/intltrade/imports/hs.html",
+      "frequency": "Monthly (about 5-week lag)",
+      "stale_basis": "retrieved",
+      "stale_hours": 840,
+      "expire_hours": 2880,
+      "owner": "Trade compliance lead",
+      "thresholds": {
+        "normal_text": ">= -10%",
+        "warning_text": "-25% to < -10%",
+        "critical_text": "< -25%",
+        "critical_if": [
+          {
+            "op": "<",
+            "value": -25.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": "<",
+            "value": -10.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Monthly update; no action.",
+        "warning": "Trade compliance lead flags the trend to procurement; procurement confirms AquaChile's U.S. allocation.",
+        "critical": "Procurement confirms volume commitments with AquaChile and Camanchaca and notifies the supply chain director."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Procurement lead",
+          "deadline": "Within 5 business days"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 3 business days"
+        }
+      },
+      "api_auth": "Census Data API; free key required for all queries (CENSUS_API_KEY).",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "4.1",
+      "category": "C4",
+      "name": "Departure delay, comparable LATAM Cargo SCL-MIA flight",
+      "unit": "hours",
+      "definition": "Hours between scheduled and actual/estimated departure of a real LATAM Cargo Chile freighter flight from Santiago to Miami. Reference flight only; it is not claimed to carry our salmon.",
+      "relevance": "Our contingency route and most LATAM U.S. freighter capacity run through Miami; delays show lane reliability before our own booking exists.",
+      "type": "Leading",
+      "type_justification": "Departure delay precedes missed connections and late arrival at PHL.",
+      "data_class": "LIVE",
+      "fetcher": "aviationstack_ref",
+      "source_name": "Aviationstack flight status (schedule and delay); OpenSky Network for position only; FlightStats manual cross-check",
+      "source_url": "https://aviationstack.com/documentation",
+      "frequency": "Per departure; on-demand refresh (free-tier budget)",
+      "stale_basis": "retrieved",
+      "stale_hours": 12,
+      "expire_hours": 36,
+      "owner": "U.S. freight forwarder operations lead",
+      "thresholds": {
+        "normal_text": "< 3 hours",
+        "warning_text": "3 to 12 hours",
+        "critical_text": "> 12 hours or cancelled [ESTABLISHED trigger]",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 12.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 3.0
+          }
+        ],
+        "established": "critical",
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Ops lead checks the next two departures and confirms SCL cold-storage space with LATAM; informs BlueTide receiving.",
+        "critical": "[Established] Evaluate contingency routing. Because this reference flight IS the Miami gateway, evaluate contingency availability (next confirmed flight, other gateways or carriers, SCL cold-storage hold) rather than automatically rerouting through the same disrupted gateway."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "BlueTide receiving",
+          "deadline": "Within 2 hours"
+        },
+        "critical": {
+          "recipients": "Customs broker; BlueTide receiving; BlueTide QA",
+          "deadline": "Within 1 hour; routing decision within 4 hours"
+        }
+      },
+      "api_auth": "Aviationstack: free key, 100 requests/month (AVIATIONSTACK_KEY). OpenSky: optional OAuth2 client credentials.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "4.2",
+      "category": "C4",
+      "name": "FAA delay programs at MIA and PHL",
+      "unit": "severity (0-2)",
+      "definition": "Worst active FAA traffic program at Miami or Philadelphia: 0 = none or delays < 30 min; 1 = delays 30-90 min or ground delay program; 2 = ground stop, closure (non-GA) or delays > 90 min.",
+      "relevance": "A ground stop at MIA or PHL delays the onward flight or truck pickup while the fish sits on a warm ramp.",
+      "type": "Leading",
+      "type_justification": "Programs are issued before flights are held.",
+      "data_class": "LIVE",
+      "fetcher": "faa_status",
+      "source_name": "FAA NAS Status airport status feed",
+      "source_url": "https://nasstatus.faa.gov/api/airport-status-information",
+      "frequency": "Real time (about every minute)",
+      "stale_basis": "retrieved",
+      "stale_hours": 1,
+      "expire_hours": 6,
+      "owner": "U.S. freight forwarder operations lead",
+      "thresholds": {
+        "normal_text": "0: no program, or delays < 30 min",
+        "warning_text": "1: delays 30-90 min, or a ground delay program",
+        "critical_text": "2: ground stop, airport closure, or delays > 90 min",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 2
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Ops lead confirms the carrier's revised ETA and alerts the PHL cold-storage handler.",
+        "critical": "Ops lead reserves cold storage at the affected airport, alerts BlueTide receiving and QA, and checks whether expected delay exceeds 12 hours (E1)."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "PHL cold-storage handler",
+          "deadline": "Within 1 hour"
+        },
+        "critical": {
+          "recipients": "BlueTide receiving; BlueTide QA",
+          "deadline": "Within 1 hour"
+        }
+      },
+      "api_auth": "Public XML; no key.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "4.3",
+      "category": "C4",
+      "name": "IATA Latin American carriers cargo load factor (capacity proxy)",
+      "unit": "% CLF",
+      "definition": "Share of available cargo capacity used by Latin American and Caribbean airlines (CLF), monthly. Regional capacity proxy, not a lane- or carrier-specific measure.",
+      "relevance": "Tightening capacity out of Latin America precedes higher spot rates and offloads of perishables, testing the 24-hour capacity rule (E2).",
+      "type": "Leading",
+      "type_justification": "Rising utilization precedes rate increases and space shortages.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "IATA Air Cargo Market Analysis (monthly release)",
+      "source_url": "https://www.iata.org/en/pressroom/2026-releases/11-30-air-cargo-demand-up-in-october/",
+      "frequency": "Monthly",
+      "stale_basis": "observed",
+      "stale_hours": 1488,
+      "expire_hours": 3600,
+      "owner": "U.S. freight forwarder operations lead",
+      "thresholds": {
+        "normal_text": "< 45% (and < +3 pts YoY)",
+        "warning_text": "45% to 50%, or +3 pts or more YoY (owner escalation)",
+        "critical_text": "> 50%",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 50.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 45.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Monthly update; no action.",
+        "warning": "Ops lead requests a LATAM capacity allocation 7 days ahead instead of 72 hours and informs finance of rate risk.",
+        "critical": "Ops lead pre-books American Airlines Cargo as standby and notifies procurement and finance."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Finance analyst",
+          "deadline": "Within 1 business day"
+        },
+        "critical": {
+          "recipients": "Procurement lead; finance analyst",
+          "deadline": "Within 1 business day"
+        }
+      },
+      "api_auth": "No free API; monthly IATA release.",
+      "proxy_note": "Regional capacity proxy (all Latin American and Caribbean carriers).",
+      "proposed_note": ""
+    },
+    {
+      "id": "5.1",
+      "category": "C5",
+      "name": "Santiago (SCEL) forecast visibility and ceiling",
+      "unit": "m / ft",
+      "definition": "Lowest forecast visibility (m) and cloud ceiling (ft, lowest BKN/OVC/VV layer) in the current Santiago TAF, including TEMPO groups; thunderstorm in the forecast counts as Critical.",
+      "relevance": "Milestone 6 named low visibility at Santiago as a cause of flight delays; fog and mist peak in May-August.",
+      "type": "Leading",
+      "type_justification": "A forecast for the departure window.",
+      "data_class": "LIVE",
+      "fetcher": "awc_scel",
+      "source_name": "NOAA Aviation Weather Center Data API (TAF/METAR, SCEL)",
+      "source_url": "https://aviationweather.gov/data/api/",
+      "frequency": "METAR about hourly; TAF about every 6 hours",
+      "stale_basis": "retrieved",
+      "stale_hours": 6,
+      "expire_hours": 30,
+      "owner": "U.S. freight forwarder operations lead (with LATAM SCL station)",
+      "thresholds": {
+        "normal_text": "Visibility >= 5,000 m and ceiling >= 1,000 ft",
+        "warning_text": "Visibility 1,600 to < 5,000 m, or ceiling 500 to < 1,000 ft",
+        "critical_text": "Visibility < 1,600 m, ceiling < 500 ft, or thunderstorm forecast",
+        "rule": "scel",
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Ops lead confirms with LATAM SCL whether the departure is at risk and that cold storage is held.",
+        "critical": "Ops lead keeps the cargo in SCL cold storage, notifies BlueTide receiving, and checks E1 if delay may exceed 12 hours."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "LATAM SCL station (via forwarder)",
+          "deadline": "Within 2 hours"
+        },
+        "critical": {
+          "recipients": "BlueTide receiving",
+          "deadline": "Within 1 hour"
+        }
+      },
+      "api_auth": "No key; about 100 requests/minute. Chile DMC/DGAC remains the official local source.",
+      "proposed_note": "Visibility and ceiling bands are proposed management thresholds, not regulatory operating minima.",
+      "proxy_note": ""
+    },
+    {
+      "id": "5.2",
+      "category": "C5",
+      "name": "Highest NWS alert severity at MIA and PHL",
+      "unit": "severity (0-4)",
+      "definition": "Highest severity among active National Weather Service alerts at the Miami and Philadelphia airport points: none = 0, Minor = 1, Moderate = 2, Severe = 3, Extreme = 4 (Unknown treated as 1 and listed).",
+      "relevance": "Thunderstorms and tropical weather at Miami, and snow or ice at Philadelphia, delay transfers, ramp handling and refrigerated delivery.",
+      "type": "Leading",
+      "type_justification": "Watches and warnings are issued before impact.",
+      "data_class": "LIVE",
+      "fetcher": "nws_alerts",
+      "source_name": "National Weather Service API (alerts/active by point)",
+      "source_url": "https://www.weather.gov/documentation/services-web-API",
+      "frequency": "Real time",
+      "stale_basis": "retrieved",
+      "stale_hours": 2,
+      "expire_hours": 8,
+      "owner": "U.S. freight forwarder operations lead",
+      "thresholds": {
+        "normal_text": "0-1 (none or Minor)",
+        "warning_text": "2 (Moderate)",
+        "critical_text": "3-4 (Severe or Extreme)",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 3
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 2
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Ops lead confirms the PHL truck pickup window and driver availability.",
+        "critical": "Ops lead notifies BlueTide receiving and QA, holds cargo in airport cold storage until the alert clears, and re-checks E1."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "PHL trucking company",
+          "deadline": "Within 4 hours"
+        },
+        "critical": {
+          "recipients": "BlueTide receiving; BlueTide QA",
+          "deadline": "Within 1 hour"
+        }
+      },
+      "api_auth": "No key; User-Agent header with contact email required.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "5.3",
+      "category": "C5",
+      "name": "24-hour rain forecast, Ruta 5 truck corridor",
+      "unit": "mm / 24 h",
+      "definition": "Highest forecast daily precipitation (mm) for today and tomorrow at Puerto Montt, Temuco and Chillan on the Puerto Montt-Santiago route.",
+      "relevance": "Milestone 5 called the ~1,000 km, 20-hour truck leg the most temperature-risky part of the chain; Milestone 6 named heavy rain and flooding as its main delay risk.",
+      "type": "Leading",
+      "type_justification": "A 48-hour forecast.",
+      "data_class": "LIVE",
+      "fetcher": "openmeteo_rain",
+      "source_name": "Open-Meteo forecast API (national weather-model data, CC BY 4.0)",
+      "source_url": "https://open-meteo.com/",
+      "frequency": "Hourly model updates",
+      "stale_basis": "retrieved",
+      "stale_hours": 6,
+      "expire_hours": 24,
+      "owner": "Chile dispatch coordinator (AquaChile export logistics)",
+      "thresholds": {
+        "normal_text": "< 20 mm",
+        "warning_text": "20 to 50 mm",
+        "critical_text": "> 50 mm, or an official red alert on the route (owner escalation)",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 50.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 20.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Dispatch adds a 4-hour buffer to truck departure and confirms reefer pre-cooling and logger start; informs the forwarder.",
+        "critical": "Dispatch delays loading or reroutes, notifies the forwarder and BlueTide QA; forwarder re-checks the SCL booking (E2)."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Freight forwarder",
+          "deadline": "Before truck departure"
+        },
+        "critical": {
+          "recipients": "Freight forwarder; BlueTide QA",
+          "deadline": "Within 2 hours"
+        }
+      },
+      "api_auth": "No key; free for non-commercial use under 10,000 calls/day; attribution required.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "6.1",
+      "category": "C6",
+      "name": "New CISA KEV entries matching our software watchlist",
+      "unit": "matches (7 days)",
+      "definition": "Count of vulnerabilities added to CISA's Known Exploited Vulnerabilities catalog in the last 7 days whose vendor or product matches the team's proposed software watchlist.",
+      "relevance": "Milestone 6 named booking outages and spoofed release messages as cyber risks; exploited flaws in email, VPN, remote-access or file-transfer software are the usual entry point.",
+      "type": "Leading",
+      "type_justification": "An exploited flaw precedes intrusion and system outage.",
+      "data_class": "LIVE",
+      "fetcher": "cisa_kev",
+      "source_name": "CISA Known Exploited Vulnerabilities catalog (JSON feed)",
+      "source_url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
+      "frequency": "Each catalog update",
+      "stale_basis": "retrieved",
+      "stale_hours": 48,
+      "expire_hours": 240,
+      "owner": "IT / cyber lead (BlueTide Global)",
+      "thresholds": {
+        "normal_text": "0 matches",
+        "warning_text": "1-2 matches",
+        "critical_text": "3+ matches, or any match with known ransomware use",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 3
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "IT lead confirms the patch or mitigation within CISA's due-date window and tells the forwarder and broker.",
+        "critical": "IT lead notifies operations; all AWB, release and pickup changes are confirmed by phone to known contacts until patched."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Freight forwarder; customs broker",
+          "deadline": "Within 1 business day"
+        },
+        "critical": {
+          "recipients": "Operations (forwarder ops lead, BlueTide receiving)",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "Public JSON; no key.",
+      "watchlist": [
+        "Microsoft",
+        "Cisco",
+        "Fortinet",
+        "Palo Alto Networks",
+        "Ivanti",
+        "Citrix",
+        "SonicWall",
+        "BeyondTrust",
+        "ConnectWise",
+        "Progress",
+        "MOVEit",
+        "CrushFTP",
+        "Fortra",
+        "GoAnywhere",
+        "Zimbra"
+      ],
+      "proposed_note": "Watchlist is a proposed placeholder; the team should replace it with the actual software used.",
+      "proxy_note": ""
+    },
+    {
+      "id": "6.2",
+      "category": "C6",
+      "name": "Cyber incident disclosures by our carriers (SEC)",
+      "unit": "filings (30 days)",
+      "definition": "American Airlines Group 8-K filings with Item 1.05 (material cybersecurity incident) plus LATAM Airlines Group 6-K filings containing the phrase 'cybersecurity incident', last 30 days.",
+      "relevance": "A carrier incident can take down booking, tracking and cargo-release systems for days.",
+      "type": "Lagging",
+      "type_justification": "Filings report incidents that have already happened.",
+      "data_class": "LIVE",
+      "fetcher": "sec_cyber",
+      "source_name": "SEC EDGAR (submissions API; full-text search)",
+      "source_url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001047716",
+      "frequency": "Daily",
+      "stale_basis": "retrieved",
+      "stale_hours": 72,
+      "expire_hours": 240,
+      "owner": "IT / cyber lead",
+      "thresholds": {
+        "normal_text": "0 filings",
+        "warning_text": "1+ filing (AAL Item 1.05, or a LATAM 6-K keyword hit pending review)",
+        "critical_text": "A confirmed LATAM disclosure, or any disclosure affecting cargo booking/tracking (owner escalation)",
+        "critical_if": [],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "IT lead reads the filing and briefs operations.",
+        "critical": "Ops lead confirms booking and AWB status by phone and prepares the backup carrier (E2)."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Operations (forwarder ops lead)",
+          "deadline": "Within 1 business day"
+        },
+        "critical": {
+          "recipients": "Forwarder ops lead; procurement lead",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "data.sec.gov and efts.sec.gov; no key; User-Agent with contact email required; max 10 requests/second.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "6.3",
+      "category": "C6",
+      "name": "Fictitious-pickup share of U.S. cargo thefts",
+      "unit": "% of incidents",
+      "definition": "Fictitious pickups as a percentage of all supply-chain crime incidents Verisk CargoNet records in the U.S. and Canada each quarter.",
+      "relevance": "Our final leg is a truck pickup at PHL; food and beverages remain the most frequently stolen category.",
+      "type": "Lagging",
+      "type_justification": "Counts thefts already reported.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "Verisk CargoNet quarterly supply chain risk analysis",
+      "source_url": "https://www.verisk.com/company/newsroom/fewer-cargo-thefts-bigger-losses-average-theft-value-jumps-72-percent-year-to-date/",
+      "frequency": "Quarterly",
+      "stale_basis": "observed",
+      "stale_hours": 3360,
+      "expire_hours": 6720,
+      "owner": "BlueTide receiving / security lead",
+      "thresholds": {
+        "normal_text": "< 15%",
+        "warning_text": "15% to < 30%",
+        "critical_text": ">= 30%",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 30.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 15.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Standard pickup checks.",
+        "warning": "Receiving lead requires a release PIN and a call-back to the trucking company's known number for every pickup; reminds the PHL handler in writing.",
+        "critical": "Add a carrier-supplied driver photo ID and seal-number match at release; notify the forwarder and insurer."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "PHL cargo handler",
+          "deadline": "Within 2 business days"
+        },
+        "critical": {
+          "recipients": "Freight forwarder; cargo insurer",
+          "deadline": "Within 1 business day"
+        }
+      },
+      "api_auth": "No API; quarterly press release.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "7.1",
+      "category": "C7",
+      "name": "USD/CLP observed rate, 30-day change",
+      "unit": "% (absolute)",
+      "definition": "Absolute percentage change in the Central Bank of Chile's observed dollar rate (dolar observado, CLP per USD) over about 30 days.",
+      "relevance": "Our $4.50/lb price is in USD, but AquaChile's trucking, labor and plant costs are in pesos; large swings prompt repricing requests and shift market allocation.",
+      "type": "Leading",
+      "type_justification": "Currency moves precede supplier price renegotiation.",
+      "data_class": "LIVE",
+      "fetcher": "bcch_fx",
+      "source_name": "Banco Central de Chile BDE API (series F073.TCO.PRE.Z.D)",
+      "source_url": "https://si3.bcentral.cl/estadisticas/Principal1/Web_Services/acceso_api_en.html",
+      "frequency": "Daily (Chilean banking days)",
+      "stale_basis": "observed",
+      "stale_hours": 120,
+      "expire_hours": 504,
+      "owner": "Finance analyst",
+      "thresholds": {
+        "normal_text": "< 3.0%",
+        "warning_text": "3.0% to 7.0%",
+        "critical_text": "> 7.0%",
+        "critical_if": [
+          {
+            "op": "abs>",
+            "value": 7.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": "abs>=",
+            "value": 3.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Finance analyst notes the move in the weekly brief, checks AquaChile's quote validity date and tells procurement.",
+        "critical": "Finance analyst notifies procurement and the supply chain director; procurement locks the next order's USD price and validity."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Procurement lead",
+          "deadline": "Within 2 business days"
+        },
+        "critical": {
+          "recipients": "Procurement lead; supply chain director",
+          "deadline": "Within 1 business day"
+        }
+      },
+      "api_auth": "Free BDE account; API token (BCCH_TOKEN) or user/password (BCCH_USER, BCCH_PASS).",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "7.2",
+      "category": "C7",
+      "name": "U.S. Gulf Coast jet fuel price, 4-week change",
+      "unit": "% change",
+      "definition": "Percentage change over 4 weeks in the EIA U.S. Gulf Coast kerosene-type jet fuel spot price ($/gal), weekly series EER_EPJK_PF4_RGC_DPG. Decreases read Normal.",
+      "relevance": "Carrier fuel surcharges follow jet fuel with a lag of a few weeks.",
+      "type": "Leading",
+      "type_justification": "Fuel moves precede surcharge changes on the freight invoice.",
+      "data_class": "LIVE",
+      "fetcher": "eia_jet",
+      "source_name": "U.S. Energy Information Administration API v2 (series EER_EPJK_PF4_RGC_DPG, weekly)",
+      "source_url": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EER_EPJK_PF4_RGC_DPG&f=W",
+      "frequency": "Weekly",
+      "stale_basis": "observed",
+      "stale_hours": 336,
+      "expire_hours": 840,
+      "owner": "Finance analyst",
+      "thresholds": {
+        "normal_text": "< +5%",
+        "warning_text": "+5% to +15%",
+        "critical_text": "> +15%",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 15.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 5.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Finance analyst asks the forwarder for the next surcharge table and updates 7.3.",
+        "critical": "Finance analyst reruns landed cost and alerts procurement; forwarder seeks a fixed all-in rate."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Freight forwarder",
+          "deadline": "Within 3 business days"
+        },
+        "critical": {
+          "recipients": "Procurement lead",
+          "deadline": "Within 24 hours"
+        }
+      },
+      "api_auth": "EIA API v2; free key (EIA_API_KEY).",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "7.3",
+      "category": "C7",
+      "name": "Projected landed cost per lb vs $7.07 model",
+      "unit": "$/lb",
+      "definition": "Milestone 3 model recomputed: $45,000 product + air freight ($1.85/lb x 10,000 lb unless changed) + duty at the policy rate from 3.1 (12.5% model if unavailable) on $45,000 + $1,536.88 other costs, divided by 10,000 lb net.",
+      "relevance": "Rolls tariff, freight and fuel signals into the one number management approves.",
+      "type": "Leading",
+      "type_justification": "Computed before the order is placed.",
+      "data_class": "MODELED",
+      "fetcher": "model_landed_cost",
+      "source_name": "Team landed-cost model (Milestone 3), inputs from 3.1",
+      "source_url": "",
+      "frequency": "On each input change",
+      "stale_basis": "none",
+      "stale_hours": null,
+      "expire_hours": null,
+      "owner": "Finance analyst",
+      "thresholds": {
+        "normal_text": "<= $7.42/lb (up to +5%)",
+        "warning_text": "> $7.42 to $7.77/lb (+5% to +10%)",
+        "critical_text": "> $7.77/lb (more than +10%)",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 7.77
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">",
+            "value": 7.42
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Display only.",
+        "warning": "Finance analyst shows the driver (tariff, freight or fuel) to procurement.",
+        "critical": "Finance analyst escalates to the supply chain director; the order needs re-approval before booking."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Procurement lead",
+          "deadline": "Within 1 business day"
+        },
+        "critical": {
+          "recipients": "Supply chain director",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "Calculated in the app; no external call.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "8.1",
+      "category": "C8",
+      "name": "Transport emissions per shipment vs 26,407 kg CO2e",
+      "unit": "kg CO2e",
+      "definition": "Scope 3 Category 4 transport emissions estimate for the planned route: distance x 4.808 t gross x Milestone 7 factors (750.1 g CO2e/t-km air, 128 g truck). Modeled estimate, not measured emissions.",
+      "relevance": "Air freight is ~97.6% of modeled emissions, so a reroute or split load moves this number. CBAM does not apply (U.S. import; Chapter 03 fish not in Annex I).",
+      "type": "Lagging",
+      "type_justification": "Measures the route actually flown.",
+      "data_class": "MODELED",
+      "fetcher": "model_emissions",
+      "source_name": "Team emissions model (Milestone 7, GHG Protocol Scope 3 Category 4)",
+      "source_url": "",
+      "frequency": "Per shipment",
+      "stale_basis": "none",
+      "stale_hours": null,
+      "expire_hours": null,
+      "owner": "Sustainability lead",
+      "thresholds": {
+        "normal_text": "<= 27,727 kg (up to +5%)",
+        "warning_text": "> 27,727 to 31,688 kg (+5% to +20%)",
+        "critical_text": "> 31,688 kg (more than +20%)",
+        "critical_if": [
+          {
+            "op": ">",
+            "value": 31688
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">",
+            "value": 27727
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Record in the shipment ESG log.",
+        "warning": "Sustainability lead records the cause (e.g., Miami reroute) in the ESG report.",
+        "critical": "Sustainability lead reviews mode and consolidation options with logistics and reports to leadership."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "ESG report file",
+          "deadline": "Within 5 business days"
+        },
+        "critical": {
+          "recipients": "Logistics; leadership",
+          "deadline": "Within 10 business days"
+        }
+      },
+      "api_auth": "Calculated in the app.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "8.2",
+      "category": "C8",
+      "name": "Forced-labor and denied-party screening result",
+      "unit": "code (0-2)",
+      "definition": "0 = no list matches and traceability evidence complete; 1 = possible match under review or traceability incomplete; 2 = confirmed match or WRO/Finding covering Chilean farmed salmon or a screened party. Lists: CBP WRO/Findings, DHS UFLPA Entity List, OFAC SDN, BIS Entity List.",
+      "relevance": "Section 307 bars goods made with forced labor; paying the 12.5% duty does not establish admissibility.",
+      "type": "Leading",
+      "type_justification": "A listing or traceability gap precedes a detention.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "CBP WRO and Findings dashboard; DHS UFLPA Entity List; trade.gov Consolidated Screening List",
+      "source_url": "https://www.cbp.gov/newsroom/stats/trade/withhold-release-orders-findings-dashboard",
+      "frequency": "Weekly list check, plus before each dispatch",
+      "stale_basis": "checked",
+      "stale_hours": 336,
+      "expire_hours": 1440,
+      "owner": "Trade compliance lead",
+      "thresholds": {
+        "normal_text": "0: no matches, traceability complete",
+        "warning_text": "1: possible match under review, or traceability incomplete",
+        "critical_text": "2: confirmed match or applicable WRO/Finding",
+        "critical_if": [
+          {
+            "op": ">=",
+            "value": 2
+          }
+        ],
+        "warning_if": [
+          {
+            "op": ">=",
+            "value": 1
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Weekly check; file evidence.",
+        "warning": "Procurement collects harvest, processing and labor records from AquaChile; shipment stays on pre-dispatch hold.",
+        "critical": "Stop all orders; notify the supply chain director and counsel; do not dispatch until resolved."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "Procurement lead; AquaChile compliance contact",
+          "deadline": "Within 10 business days"
+        },
+        "critical": {
+          "recipients": "Supply chain director; legal counsel",
+          "deadline": "Within 4 hours"
+        }
+      },
+      "api_auth": "Optional: Consolidated Screening List API (developer.trade.gov, free key). CBP dataset is a downloadable file.",
+      "proxy_note": "",
+      "proposed_note": ""
+    },
+    {
+      "id": "8.3",
+      "category": "C8",
+      "name": "AquaChile farm sites with current ASC/BAP certification",
+      "unit": "% of sites",
+      "definition": "Percentage of AquaChile's active Atlantic salmon seawater sites holding a current ASC or BAP certificate. A suspended certificate at a site supplying our lot is an owner escalation.",
+      "relevance": "U.S. retail and food-service buyers often require ASC or BAP; a lapse or suspension is an early sign of farm-level problems.",
+      "type": "Leading",
+      "type_justification": "Suspensions and lapses precede buyer delisting and supply changes.",
+      "data_class": "MANUAL",
+      "fetcher": null,
+      "source_name": "ASC certificate register; BAP certified-facility list; AquaChile certifications page",
+      "source_url": "https://en.aquachile.com/productos-y-certificaciones/",
+      "frequency": "Quarterly",
+      "stale_basis": "checked",
+      "stale_hours": 2880,
+      "expire_hours": 5760,
+      "owner": "QA / food-safety lead",
+      "thresholds": {
+        "normal_text": ">= 75%",
+        "warning_text": "50% to < 75%",
+        "critical_text": "< 50%, or a suspended certificate at a supplying site (owner escalation)",
+        "critical_if": [
+          {
+            "op": "<",
+            "value": 50.0
+          }
+        ],
+        "warning_if": [
+          {
+            "op": "<",
+            "value": 75.0
+          }
+        ],
+        "basis": "PROPOSED"
+      },
+      "responses": {
+        "normal": "Quarterly update.",
+        "warning": "QA lead asks AquaChile which sites will supply our lot and their certificate status.",
+        "critical": "QA lead requires lot sourcing from certified sites only and notifies procurement."
+      },
+      "notify": {
+        "normal": {
+          "recipients": "None (display only)",
+          "deadline": "n/a"
+        },
+        "warning": {
+          "recipients": "AquaChile QA contact",
+          "deadline": "Within 5 business days"
+        },
+        "critical": {
+          "recipients": "Procurement lead",
+          "deadline": "Within 1 business day"
+        }
+      },
+      "api_auth": "No API verified; manual register search.",
+      "proxy_note": "",
+      "proposed_note": ""
+    }
+  ]
+}
