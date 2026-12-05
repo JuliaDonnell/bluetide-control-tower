@@ -75,3 +75,23 @@ def test_presets():
     p = preset_values("Flight delay exceeding 12 hours")
     assert {e["id"]: e["state"] for e in evaluate_exceptions(**{k: p[k] for k in (
         "delay_hours", "cancelled", "disruption_point")})}["E1"] == "TRIGGERED"
+
+
+def _exc(eid, **kw):
+    return [e for e in evaluate_exceptions(**kw) if e["id"] == eid][0]
+
+
+def test_requested_case_e1_14h_contingency_response():
+    e1 = _exc("E1", delay_hours=14)
+    assert e1["state"] == "TRIGGERED" and "Evaluate contingency routing" in e1["action"]
+    assert e1["owner"] == "U.S. freight forwarder operations lead" and "Customs broker" in e1["recipients"]
+
+
+def test_requested_case_e3_4c_35min_hold_and_qa():
+    e3 = _exc("E3", temp_c=4.0, minutes_outside=35)
+    assert e3["state"] == "TRIGGERED" and "Refrigerated hold" in e3["action"] and "QA review" in e3["action"]
+    assert "QA lead" in e3["owner"]
+
+
+def test_requested_case_tariff_22_5():
+    assert landed_cost(tariff_pct=22.5)["total"] == pytest.approx(75161.88)

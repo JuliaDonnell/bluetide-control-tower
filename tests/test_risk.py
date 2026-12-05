@@ -23,7 +23,10 @@ def test_registry_shape():
     cats = registry.by_category(REG)
     assert all(len(v) == 3 for v in cats.values())
     leading = sum(1 for i in REG["indicators"] if i["type"] == "Leading")
-    assert leading == 18 and leading / 24 >= 0.5
+    assert leading == 19 and leading / 24 >= 0.5
+    assert IND["8.1"]["type"] == "Leading"
+    lagging = {i['id'] for i in REG['indicators'] if i['type'] == 'Lagging'}
+    assert lagging == {'1.1', '2.3', '3.3', '6.2', '6.3'}
 
 
 # (indicator, value, expected) boundary table taken from the approved framework
@@ -169,3 +172,19 @@ def test_thresholds_text_present_and_proposed():
             assert t[k].strip()
         assert t["basis"] == "PROPOSED"
     assert IND["4.1"]["thresholds"].get("established") == "critical"
+
+
+def test_frequency_split_and_rubric_fields():
+    for ind in REG["indicators"]:
+        assert ind["publication_frequency"] and ind["retrieval_frequency"] and ind["short"]
+        assert ind["owner"] and ind["source_name"] and ind["type_justification"]
+        for lvl in ("normal", "warning", "critical"):
+            assert ind["responses"][lvl] and ind["notify"][lvl]["recipients"] and ind["notify"][lvl]["deadline"]
+        if ind["data_class"] != "MODELED":
+            assert ind["source_url"].startswith("https://")
+
+
+def test_tariff_wording_does_not_claim_liability():
+    d = IND["3.1"]["definition"]
+    assert "Section 301 of the Trade Act of 1974" in d and "does not establish" in d
+    assert "illustrative" in IND["6.1"]["name"].lower()

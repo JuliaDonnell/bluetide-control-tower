@@ -341,3 +341,62 @@ def test_http_get_timeout_retry_and_errors(monkeypatch):
     s = _Sess(exc=requests.exceptions.ConnectionError("boom key=ABC"))
     r = http_get("https://x", params={"key": "ABC"}, session=s)
     assert "ABC" not in r.error
+
+
+# ------------------------------------------------------------------ keyless fallbacks (7.1 SII, 7.2 EIA page)
+def _sii_html():
+    months = "".join(f"<th>{m}</th>" for m in ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"])
+    rows = []
+    for day in range(1, 32):
+        cells = [""] * 12
+        if day == 2:
+            cells[10] = "981,82"          # Nov 2
+        if day == 30:
+            cells[10] = "1.033,62"        # Nov 30
+        if day == 1:
+            cells[11] = "1.034,97"        # Dec 1
+        rows.append("<tr><td>%d</td>%s</tr>" % (day, "".join(f"<td>{c}</td>" for c in cells)))
+    other = "<table><tr><td>Noviembre</td></tr><tr><td>1</td><td>x</td></tr></table>"
+    return f"<html>{other}<table><tr><th>D&iacute;a</th>{months}</tr>{''.join(rows)}<tr><td>Promedio</td></tr></table></html>"
+
+
+def test_sii_parse_and_fx_fallback_without_credentials():
+    pts = F.parse_sii_dolar(_sii_html(), 2026)
+    assert len(pts) == 3 and max(pts)[1] == 1034.97
+    o = F.fetch_bcch_fx({}, FakeGet({"sii.cl": ok(_sii_html())}), NOW)
+    assert o["value"] == pytest.approx(5.41, abs=0.01) and o["details"]["access_path"].startswith("SII")
+    assert o["observed"] == "2026-12-01" and o["data_class"] == "LIVE"
+
+
+def test_bcch_api_failure_falls_back_to_sii_and_says_so():
+    o = F.fetch_bcch_fx({"BCCH_TOKEN": "t"}, FakeGet({"bcentral": FAIL, "sii.cl": ok(_sii_html())}), NOW)
+    assert "BCCh API failed" in o["note"]
+
+
+def test_sii_layout_change_fails_loudly():
+    with pytest.raises(F.FetchError):
+        F.fetch_bcch_fx({}, FakeGet({"sii.cl": ok("<table><tr><td>nothing</td></tr></table>")}), NOW)
+
+
+EIA_PAGE = """<table><tr><th>Year-Month</th><th colspan=2>Week 1</th></tr>
+<tr><td>2026-Sep</td><td>09/04</td><td>4.082</td><td>09/11</td><td>4.418</td><td>09/18</td><td>4.584</td><td>09/25</td><td>4.351</td><td></td><td></td></tr>
+<tr><td>2026-Oct</td><td>10/02</td><td>4.416</td><td>10/09</td><td>4.405</td><td>10/16</td><td>4.500</td><td>10/23</td><td>4.623</td><td>10/30</td><td>4.464</td></tr>
+<tr><td>2026-Nov</td><td>11/06</td><td>4.090</td><td>11/13</td><td>4.028</td><td>11/20</td><td>3.708</td><td>11/27</td><td>3.406</td><td>&nbsp;</td><td>&nbsp;</td></tr></table>"""
+
+
+def test_eia_page_fallback_without_key():
+    o = F.fetch_eia_jet({}, FakeGet({"eia.gov/dnav": ok(EIA_PAGE)}), NOW)
+    assert o["value"] == pytest.approx(-23.70, abs=0.01) and o["observed"] == "2026-11-27"
+    assert "keyless" in o["details"]["access_path"]
+    assert evaluate(IND["7.2"], o, NOW)["status"] == "NORMAL"
+
+
+def test_eia_year_rollover():
+    html = "<table><tr><td>2026-Dec</td><td>12/04</td><td>3.1</td><td>12/11</td><td>3.2</td><td>12/18</td><td>3.3</td><td>12/25</td><td>3.4</td><td>01/01</td><td>3.5</td></tr></table>"
+    pts = F.parse_eia_weekly_page(html)
+    assert ("2027-01-01", 3.5) in pts
+
+
+def test_eia_page_garbage_fails():
+    with pytest.raises(F.FetchError):
+        F.fetch_eia_jet({}, FakeGet({"eia.gov/dnav": ok("<html>maintenance</html>")}), NOW)
