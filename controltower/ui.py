@@ -44,13 +44,13 @@ section[data-testid="stSidebar"] hr {{ margin: 0.6rem 0; }}
 .cq {{ container-type: inline-size; width: 100%; }}
 .grid4 {{ display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 12px; }}
 .grid6 {{ display: grid; gap: 10px; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-bottom: 12px; }}
-@container (max-width: 1080px) {{ .grid4 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+@container (max-width: 880px) {{ .grid4 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
                                   .grid6 {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
 @container (max-width: 560px)  {{ .grid4 {{ grid-template-columns: 1fr; }}
                                   .grid6 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 
 /* ---------- KPI cards */
-.kpi {{ background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 6px; padding: 10px 14px;
+.kpi {{ height: 100%; box-sizing: border-box; background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 6px; padding: 10px 14px;
   display: flex; flex-direction: column; gap: 3px; min-width: 0; }}
 .kpi .lbl {{ font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); line-height: 1.3; }}
 .kpi .val {{ font-size: clamp(1.05rem, 0.9vw + 0.75rem, 1.5rem); font-weight: 650; color: var(--navy); line-height: 1.2; }}
@@ -69,21 +69,39 @@ section[data-testid="stSidebar"] hr {{ margin: 0.6rem 0; }}
 .sumbox .n {{ font-size: 1.35rem; font-weight: 700; line-height: 1.2; }}
 .sumbox .l {{ font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); line-height: 1.3; }}
 
-/* ---------- category panels */
-.panel {{ background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 8px 12px; border-top: 4px solid #8A949B;
-  display: flex; flex-direction: column; min-width: 0; height: 100%; box-sizing: border-box; }}
-.panel .ph {{ display: flex; flex-direction: column; align-items: flex-start; gap: 5px; margin-bottom: 6px; }}
-.panel .pt {{ font-weight: 650; font-size: 0.9rem; color: var(--navy); line-height: 1.25; }}
-.panel .pp {{ font-size: 0.68rem; color: #6B7A82; }}
-.panel .pstat {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }}
-.panel .inc {{ font-size: 0.6rem; font-weight: 700; color: #6B7A82; letter-spacing: 0.4px; }}
-.panel .row {{ display: grid; grid-template-columns: 10px minmax(0, 1fr); column-gap: 8px; row-gap: 2px; padding: 7px 0;
-  border-top: 1px solid #EEF1F0; font-size: 0.78rem; line-height: 1.3; }}
-.panel .row .dot {{ width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; }}
-.panel .row .nm {{ color: #2B3A42; font-weight: 600; overflow-wrap: anywhere; }}
-.panel .row .vl {{ grid-column: 2; color: #44535B; overflow-wrap: anywhere; }}
-.panel .row .tags {{ grid-column: 2; }}
-.panel .flags {{ font-size: 0.68rem; color: #6B7A82; padding-top: 5px; margin-top: auto; border-top: 1px solid #EEF1F0; }}
+/* ---------- executive category panels (compact, uniform 4 x 2 grid) */
+.xgrid {{ display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; margin-bottom: 10px; }}
+@container (max-width: 860px) {{ .xgrid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+@container (max-width: 500px) {{ .xgrid {{ grid-template-columns: 1fr; grid-auto-rows: auto; }} }}
+.panel {{ background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px 7px 12px; border-top: 4px solid #8A949B;
+  display: flex; flex-direction: column; min-width: 0; height: 100%; box-sizing: border-box; box-shadow: 0 1px 2px rgba(16,51,71,0.05); }}
+.panel.incomplete {{ border-top-style: dashed; }}
+.panel .ph {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; min-height: 2.5em; margin-bottom: 4px; }}
+.panel .pt {{ font-weight: 700; font-size: 0.86rem; color: var(--navy); line-height: 1.22; }}
+.panel .pp {{ font-size: 0.64rem; color: #6B7A82; letter-spacing: 0.3px; text-transform: uppercase; margin-top: 2px; }}
+.panel .pstat {{ display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: 0 0 auto; }}
+.panel .inc {{ font-size: 0.56rem; font-weight: 700; color: #5B6B73; letter-spacing: 0.4px; border: 1px dashed #8A949B;
+  border-radius: 3px; padding: 0 4px; white-space: nowrap; }}
+.panel .row {{ display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "nm st" "vl tg";
+  column-gap: 8px; row-gap: 1px; align-items: center; padding: 5px 0; border-top: 1px solid #EEF1F0; }}
+.panel .row .nm {{ grid-area: nm; font-size: 0.74rem; color: #4A5A62; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.panel .row .vl {{ grid-area: vl; font-size: 0.95rem; font-weight: 700; color: var(--navy); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; font-variant-numeric: tabular-nums; line-height: 1.25; }}
+.panel .row .vl.na {{ color: #8A949B; font-weight: 600; font-style: italic; font-size: 0.82rem; }}
+.panel .row .st {{ grid-area: st; justify-self: end; }}
+.panel .row .tg {{ grid-area: tg; justify-self: end; display: flex; gap: 3px; }}
+.chip {{ display: inline-block; font-size: 0.56rem; font-weight: 800; letter-spacing: 0.5px; padding: 1px 6px; border-radius: 8px;
+  color: #fff; white-space: nowrap; line-height: 1.5; }}
+.chip.nodata {{ background: #fff !important; color: #6B7A82; border: 1px dashed #8A949B; padding: 0 5px; }}
+.tag.stale {{ background: #fff !important; color: #9A6B00; border: 1px solid #D99A00; padding: 0 5px; }}
+.panel .row .tag {{ font-size: 0.54rem; padding: 0 5px; }}
+.panel .flags {{ font-size: 0.64rem; color: #6B7A82; padding-top: 4px; margin-top: auto; border-top: 1px solid #EEF1F0; }}
+.panel .flags b {{ color: #9A6B00; font-weight: 700; }}
+.xlegend {{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 0.7rem; color: #5B6B73; margin: 2px 0 8px 0; }}
+@media (min-width: 1700px) {{
+  .panel .pt {{ font-size: 0.95rem; }} .panel .row .nm {{ font-size: 0.8rem; }} .panel .row .vl {{ font-size: 1.05rem; }}
+  .chip, .panel .row .tag {{ font-size: 0.6rem; }}
+}}
 
 /* ---------- map legend */
 .legend {{ display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.75rem; color: var(--char); margin: 6px 2px 2px 2px; }}
@@ -95,6 +113,10 @@ section[data-testid="stSidebar"] hr {{ margin: 0.6rem 0; }}
 .act {{ border-left: 3px solid #8A949B; padding: 6px 9px; margin: 6px 0; background: #FAFBFA; font-size: 0.76rem; line-height: 1.4; overflow-wrap: anywhere; }}
 .act .ah {{ display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }}
 .act b {{ color: var(--navy); }}
+.act .akv {{ font-weight: 700; color: var(--navy); margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+.act .ar {{ margin-top: 2px; }}
+.act.act-q {{ border-left-color: #8A949B; background: #F7F8F8; }}
+.actions .muted {{ display: inline-block; min-width: 46px; text-transform: uppercase; font-size: 0.62rem; letter-spacing: 0.4px; }}
 .muted {{ color: #6B7A82; font-size: 0.75rem; }}
 
 /* ---------- banners, tables, exception cards */
@@ -164,24 +186,56 @@ def grid(items: list[str], cls: str = "grid4") -> str:
     return f'<div class="cq"><div class="{cls}">{"".join(items)}</div></div>'
 
 
+STATUS_SHORT = {"NORMAL": "NORMAL", "WARNING": "WARNING", "CRITICAL": "CRITICAL", "UNAVAILABLE": "NO DATA"}
+
+
+def status_chip(status: str) -> str:
+    if status == "UNAVAILABLE":
+        return '<span class="chip nodata">NO DATA</span>'
+    return f'<span class="chip" style="background:{STATUS_COLORS.get(status, "#8A949B")}">{e(STATUS_SHORT.get(status, status))}</span>'
+
+
+def class_tag(label: str) -> str:
+    if label == "STALE":
+        return '<span class="tag stale">STALE</span>'
+    return tag(label)
+
+
 def category_panel(cat: dict, roll: dict, rows: list[dict]) -> str:
+    """Executive card: one compact two-line row per indicator.
+    rows: id, label, key (short value), muted (bool), status, tags, title (full text for hover)."""
+    incomplete = not roll["complete"] and roll["status"] != "UNAVAILABLE"
     top = STATUS_COLORS.get(roll["status"], "#8A949B")
-    inc = '' if roll["complete"] or roll["status"] == "UNAVAILABLE" else '<span class="inc">INCOMPLETE DATA</span>'
-    html = [f'<div class="panel" style="border-top-color:{top}">',
+    inc = '<span class="inc">INCOMPLETE</span>' if incomplete else ""
+    html = [f'<div class="panel{" incomplete" if incomplete else ""}" style="border-top-color:{top}">',
             f'<div class="ph"><div><div class="pt">{e(cat["name"])}</div><div class="pp">{e(cat["presenter"])}</div></div>'
             f'<div class="pstat">{pill(roll["status"])}{inc}</div></div>']
     for r in rows:
-        tags = "".join(tag(t) for t in r["tags"] if t)
-        html.append(f'<div class="row"><span class="dot" style="background:{STATUS_COLORS.get(r["status"], "#8A949B")}" '
-                    f'title="{e(r["status"])}"></span><span class="nm">{e(r["id"])} {e(r["short"])}</span>'
-                    f'<span class="vl">{e(r["value"])}</span><span class="tags">{tags}</span></div>')
+        tags = "".join(class_tag(t) for t in r["tags"] if t and t != "UNAVAILABLE")
+        html.append(f'<div class="row" title="{e(r["title"])}"><span class="nm">{e(r["id"])} {e(r["label"])}</span>'
+                    f'<span class="st">{status_chip(r["status"])}</span>'
+                    f'<span class="vl{" na" if r["muted"] else ""}">{e(r["key"])}</span><span class="tg">{tags}</span></div>')
     flags = []
     if roll["n_unavailable"]:
-        flags.append(f'{roll["n_unavailable"]} unavailable')
+        flags.append(f'{roll["n_unavailable"]} without current data')
     if roll["n_stale"]:
-        flags.append(f'{roll["n_stale"]} stale')
-    html.append(f'<div class="flags">{" | ".join(flags) if flags else "All data current"}</div></div>')
+        flags.append(f'<b>{roll["n_stale"]} stale</b>')
+    html.append(f'<div class="flags">{" | ".join(flags) if flags else "All indicators current"}</div></div>')
     return "".join(html)
+
+
+def exec_legend() -> str:
+    return ('<div class="xlegend">'
+            f'{status_chip("NORMAL")} {status_chip("WARNING")} {status_chip("CRITICAL")} {status_chip("UNAVAILABLE")}'
+            '<span>no valid value: unknown risk, not normal</span>'
+            f'{class_tag("STALE")}<span>older than its freshness window</span>'
+            '<span class="inc" style="font-size:0.6rem;font-weight:700;color:#5B6B73;border:1px dashed #8A949B;border-radius:3px;padding:0 4px">INCOMPLETE</span>'
+            '<span>category has an indicator without data (dashed top border)</span>'
+            f'{tag("LIVE")}{tag("MANUAL")}{tag("MODELED")}<span>data class</span></div>')
+
+
+def xgrid(items: list[str]) -> str:
+    return f'<div class="cq"><div class="xgrid">{"".join(items)}</div></div>'
 
 
 def sumbox(n, label, color) -> str:
