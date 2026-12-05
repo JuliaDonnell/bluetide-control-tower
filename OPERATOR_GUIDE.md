@@ -4,7 +4,7 @@ This guide lets someone new to the project run the control tower without the tea
 
 ## 1. What the dashboard monitors
 
-The control tower watches the risks around one hypothetical shipment: 10,000 lb of fresh Atlantic salmon fillets from AquaChile (Puerto Montt, Chile) to BlueTide Global (Philadelphia), trucked to Santiago and flown by LATAM Cargo. It tracks 24 indicators in 8 risk categories, 3 per category. 18 are leading (they warn before a disruption) and 6 are lagging (they report what already happened).
+The control tower watches the risks around one hypothetical shipment: 10,000 lb of fresh Atlantic salmon fillets from AquaChile (Puerto Montt, Chile) to BlueTide Global (Philadelphia), trucked to Santiago and flown by LATAM Cargo. It tracks 24 indicators in 8 risk categories, 3 per category. 19 are leading (they warn before a disruption) and 5 are lagging (they report what already happened). Indicator 8.1 (projected emissions) is leading because it is calculated from the planned route before the shipment moves.
 
 Nothing on the dashboard is a reading from a real shipment. Shipment-specific data (booking, logger temperatures, customs status) does not exist and is labeled SIMULATED or PRIVATE.
 
@@ -47,7 +47,11 @@ Critical conditions are always checked first, so a value can never be both Warni
 | STALE | Older than the indicator's freshness window; still shown, but check the source |
 | UNAVAILABLE | Missing, failed, or too old to set a status |
 
-A **category panel** shows the highest confirmed status among its three indicators. "INCOMPLETE" means at least one indicator is unavailable, so the category cannot be confirmed as fully normal.
+On the Executive Control Tower, each **category card** shows the highest confirmed status among its three indicators. Each indicator row shows a short name, a key value, a status chip and data tags; hover over a row for the full value, and use the Indicator Register for full names and details.
+
+- A gray dashed **NO DATA** chip means no valid current value (unknown risk). The key value then reads "No data", "Expired" (too old to set a status) or "Incomplete" (a sub-source failed).
+- An amber-outlined **STALE** tag means the value is real but older than its freshness window.
+- A dashed top border plus an **INCOMPLETE** label means the category has at least one indicator without data, so it cannot be confirmed as fully normal.
 
 **Thresholds.** All thresholds are proposed management thresholds set by the team, except the Critical band of 4.1 (delay over 12 hours) and the four exception triggers, which are the team's established contingency rules. None is a regulatory, food-safety or carrier requirement.
 
@@ -67,9 +71,16 @@ Open the **Indicator Register** and expand an indicator. The detail panel shows:
 - leading or lagging, with a one-line justification
 - data classification and where the value came from
 - the source as a clickable link, the source's observation date, and the last successful retrieval time
-- update frequency, owner, the required response now, and who to notify by when
+- two frequencies: how often the **source publishes** (for example, IATA monthly) and how often the **dashboard retrieves** it (for example, automatic every 10 minutes, or manual after each release)
+- owner, the required response now, and who to notify by when
 
-Indicator 3.1 also shows the three tariff evidence tiers: the modeled 12.5% assumption, the policy-level rate from the U.S. tariff schedule, and broker product-level confirmation. The broker tier is PRIVATE because no binding determination exists for this hypothetical shipment.
+Indicator 3.1 shows three tariff evidence tiers, kept separate:
+
+1. **Project model assumption:** 12.5% used in the Milestone 3 landed-cost model.
+2. **Published policy rate:** the rate for products of Chile in HTSUS heading 9903.05.30, imposed under Section 301 of the Trade Act of 1974 (USTR forced-labor actions; CBP CSMS #69326983), read live from the U.S. tariff schedule.
+3. **Product-specific applicability:** not determined (PRIVATE). Only a licensed customs broker can confirm classification, origin and any exception at entry.
+
+A published policy rate does not establish this shipment's legal tariff liability.
 
 ## 6. Updating manual observations
 
@@ -121,13 +132,13 @@ Indicator 4.1 follows a real LATAM Cargo Santiago-Miami freighter flight as a re
 
 | Time | Presenter | Click path | Point to make |
 | --- | --- | --- | --- |
-| 0:00-0:25 | Any | Executive Control Tower | KPIs are labeled targets or modeled values; the dashed route is unconfirmed; the summary lists the active warnings |
-| 0:25-1:05 | Person 1 | Sidebar: Person 1 | 1.2 travel advisory Level 2 (dated source); 2.2 SMA enforcement = WARNING, open it to show the thresholds and the response with its deadline |
-| 1:05-1:45 | Person 2 | Sidebar: Person 2 | 4.2 FAA status and 5.1 Santiago TAF (LIVE, raw TAF shown); 4.1 reference flight; then Exception Monitoring: set delay 14 h to trigger E1 |
-| 1:45-2:25 | Person 3 | Sidebar: Person 3 | 3.1 tariff evidence tiers; 7.1 peso move = WARNING; Scenario Analysis: apply "Tariff increase of 10 percentage points" (landed cost $75,161.88, 3.1 CRITICAL) |
-| 2:25-3:00 | Person 4 | Sidebar: Person 4 | 6.3 fictitious pickups 25.2% = WARNING with the pickup-verification response; 6.1/6.2 live cyber feeds; 8.2 screening "not cleared" |
+| 0:00-0:25 | Any | Executive Control Tower | KPIs are labeled targets or modeled values; the dashed route is unconfirmed; point to the legend (NO DATA, STALE, INCOMPLETE) and the required-actions list |
+| 0:25-1:05 | Person 1 | Sidebar: Person 1 \| Country & Supplier | 1.1 World Bank score (LIVE); 1.2 travel advisory (dated manual source); 2.2 SMA enforcement = WARNING (manual): open it to show the three thresholds, the owner, the response and the deadline |
+| 1:05-1:45 | Person 2 | Sidebar: Person 2 \| Transport & Weather | 4.2 FAA status and 5.1 Santiago TAF (LIVE, raw TAF shown); 4.1 is a real reference flight, never our shipment (shows Expired or No data until a check is run); then sidebar: Exception Monitoring, set the delay slider to 14 h: E1 turns TRIGGERED with owner, response and deadline |
+| 1:45-2:25 | Person 3 | Sidebar: Person 3 \| Tariff & Financial | 3.1 tariff evidence tiers (model assumption, published Section 301 rate, broker applicability not determined); 7.1 and 7.2 live rates: read the current status and its band; then sidebar: Scenario Analysis, choose "Tariff increase of 10 percentage points", click Apply preset: landed cost $75,161.88 and 3.1 CRITICAL; Reset to baseline |
+| 2:25-3:00 | Person 4 | Sidebar: Person 4 \| Cyber & ESG | 6.3 fictitious pickups 25.2% = WARNING (manual) with the pickup-verification response; 6.1 (illustrative watchlist) and 6.2 live cyber feeds; 8.2 screening "not cleared"; 8.1 projected emissions (MODELED, leading) |
 
-**Fallback if feeds fail during the presentation:** the app automatically shows dated observations with their original dates (for example the Dec 5, 2026 FAA and Santiago weather records, the Dec 1 peso rate, the 12.5% policy rate checked Dec 5). Say "this is the last verified observation, dated ..." and continue. Open the app 10 minutes before class so it is awake, and keep a screenshot as a last resort.
+**Fallback if feeds fail during the presentation:** the app automatically shows dated observations with their original dates (for example the Dec 5, 2026 FAA and Santiago weather records, the Dec 1 peso rate, the Nov 27 jet fuel price, the 12.5% policy rate checked Dec 5). Say "this is the last verified observation, dated ..." and continue. Open the app 10 minutes before class so it is awake, and keep a screenshot as a last resort.
 
 ## 12. Testing data connections
 
@@ -138,5 +149,19 @@ Operator Guide & Sources > **Data connection test** > **Run connection test**. E
 - Values a deployment retrieves are kept only while the app is running; a restart clears them (dated fallbacks remain).
 - Manual edits are session-only until the downloaded file is committed to GitHub.
 - Free data sources have no service guarantee; Open-Meteo is free for non-commercial use with attribution.
-- The CISA watchlist (6.1) is a placeholder list of common enterprise software; replace it with the software BlueTide actually uses.
+- The CISA watchlist (6.1) is **illustrative**: BlueTide Global is hypothetical, so it has no real software inventory. The list holds common enterprise email, VPN, remote-access and file-transfer products for demonstration.
+- Indicator 3.3 (Census) has no keyless option; it stays UNAVAILABLE until a free Census key is added.
+- Indicators 7.1 and 7.2 use keyless official fallbacks (Chile's SII table and EIA's public history page) when no key is configured. These read web pages, so a page redesign could stop them; the app then shows a dated value or UNAVAILABLE rather than a guess.
+- Indicator 8.3 is UNAVAILABLE because the ASC and BAP directories only answer interactive browser searches; the owner must count certified sites by hand.
 - The LATAM 6-K check (6.2) is a keyword search; a hit needs owner review before it is treated as a confirmed incident.
+
+## 14. AI use and verification disclosure
+
+This dashboard was built for an SCMT 467 class project with the help of an AI assistant (Anthropic's Claude), which drafted the indicator framework, the application code, the tests and this guide from the team's milestones and instructions. The team reviewed and approved the framework, configured and deployed the application, and is responsible for the content.
+
+Verification approach:
+
+- Every external value is either retrieved live from the named source or recorded with its source URL and original observation date. Values that could not be verified are shown as UNAVAILABLE rather than estimated.
+- Thresholds are proposed management thresholds unless marked ESTABLISHED, and are not regulatory or food-safety limits.
+- Automated tests check every threshold boundary, the landed-cost and emissions calculations, the four exception triggers, data-failure handling and source parsing. Live connections are confirmed with the in-app Data connection test after each deployment.
+- The shipment, booking, logger readings and clearance status are hypothetical. Exceptions and scenarios are labeled SIMULATED, and the comparable LATAM Cargo flight is a real reference flight that is not our shipment.

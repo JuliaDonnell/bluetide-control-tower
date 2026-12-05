@@ -27,7 +27,7 @@ Built with Python and Streamlit for free hosting on Streamlit Community Cloud. N
 | 1.1 | World Bank WGI API (GOV_WGI_PV.SC) | No |
 | 3.1 | USITC HTS REST API (9903.05.30) | No |
 | 3.2 | Federal Register API | No |
-| 3.3 | U.S. Census International Trade API | Yes (free) |
+| 3.3 | U.S. Census International Trade API | Yes (free; no keyless option) |
 | 4.1 | Aviationstack (on-demand only), OpenSky (position only) | Yes (free) / optional |
 | 4.2 | FAA NAS Status feed | No |
 | 5.1 | NOAA Aviation Weather Center Data API | No |
@@ -35,8 +35,8 @@ Built with Python and Streamlit for free hosting on Streamlit Community Cloud. N
 | 5.3 | Open-Meteo | No |
 | 6.1 | CISA KEV JSON feed | No |
 | 6.2 | SEC EDGAR submissions and full-text search | No (contact email recommended) |
-| 7.1 | Banco Central de Chile BDE API | Yes (free) |
-| 7.2 | EIA API v2 | Yes (free) |
+| 7.1 | Banco Central de Chile BDE API; keyless fallback: SII official dolar observado table | Optional (free) |
+| 7.2 | EIA API v2; keyless fallback: EIA public weekly history page | Optional (free) |
 | 1.2, 1.3, 2.1, 2.2, 2.3, 4.3, 6.3, 8.2, 8.3 | Authoritative pages, updated manually | n/a |
 | 7.3, 8.1 | Team models (Milestones 3 and 7) | n/a |
 
@@ -46,7 +46,7 @@ Built with Python and Streamlit for free hosting on Streamlit Community Cloud. N
 - Failed feeds show the last genuinely retrieved value with its timestamp and a STALE tag, then a dated historical observation (kept with its original date and labeled MANUAL, not LIVE), then UNAVAILABLE. Nothing is invented.
 - Critical rules are checked before Warning; everything else is Normal, so bands are mutually exclusive and exhaustive.
 - Proposed management thresholds are labeled as such and never as regulatory or food-safety limits.
-- The 12.5% tariff is shown in three tiers: modeled assumption, policy-level evidence, and broker confirmation (not obtained).
+- The 12.5% tariff is shown in three tiers: project model assumption, published Section 301 policy rate (HTSUS 9903.05.30), and product-specific applicability (not determined; broker required). A published rate does not establish the shipment's legal liability.
 - Agrosuper leverage is labeled a parent-company proxy; IATA load factor a regional capacity proxy; emissions a modeled estimate.
 - Exceptions and scenarios are labeled SIMULATED; no emails or actions are ever sent.
 
@@ -54,14 +54,16 @@ Built with Python and Streamlit for free hosting on Streamlit Community Cloud. N
 
 **Tested in the build environment**
 
-- 142 automated tests pass: every indicator's threshold boundaries, critical-over-warning priority, missing-data handling, staleness and expiry, category roll-up, landed-cost and emissions math (matches Milestone 3: $70,661.88, $75,161.88, $74,361.88), all four exception triggers, presets, response parsing for every source using sample responses, HTTP failures, malformed responses, the fallback chain, the Aviationstack budget guard and key redaction.
+- 153 automated tests pass: every indicator's threshold boundaries, critical-over-warning priority, missing-data handling, staleness and expiry, category roll-up, landed-cost and emissions math (matches Milestone 3: $70,661.88, $75,161.88, $74,361.88), all four exception triggers, presets, response parsing for every source using sample responses, HTTP failures, malformed responses, the fallback chain, the Aviationstack budget guard and key redaction.
 - Every page of `app.py` was executed end to end with a stand-in for Streamlit and Plotly, including presets, reset, manual edits and the download file.
+- The dashboard's own card markup and CSS (KPI cards, summary counts, category panels, exception cards, tables) were rendered in headless Chrome at projector (1920 px), laptop (1366 px), tablet (820 px) and phone (390 px) widths, with automatic checks for text overflow, overlapping elements, column count (4 / 2 / 1) and equal card heights. Streamlit's own widgets and the Plotly map were not part of that render.
 - Real responses checked during research on Dec 5, 2026: FAA NAS Status feed, Aviation Weather Center TAF/METAR for SCEL, USITC entry 9903.05.30 (field names and "+ 12.5%" text), World Bank GOV_WGI_PV.SC (response shape and values), SEC submissions for American Airlines Group (CIK 0000006201, `items` field), SEC full-text search for LATAM (CIK 0001047716), CISA KEV schema, Federal Register API results.
 
 **Not tested here (no internet access from the build environment, and Streamlit could not be installed)**
 
 - The real Streamlit rendering and the deployed app on Streamlit Community Cloud.
 - Live calls from the app itself to any source. NWS and Open-Meteo could not be fetched by the research tools at all (their sites block automated page readers), so their parsers rely on official documentation.
+- The keyless fallbacks for 7.1 (SII table) and 7.2 (EIA history page) were built from the page layouts observed on Dec 5, 2026 and tested with sample pages; they have not run against the live pages from the app.
 - All keyed sources (Census, Aviationstack, Banco Central de Chile, EIA, OpenSky): response handling follows their documentation but was not run with real keys. The Census country code for Chile (3370) should be confirmed with the connection test.
 
 Use **Operator Guide & Sources > Data connection test** after deploying to confirm each connection.
@@ -102,7 +104,7 @@ The app works without `config.toml`; it only sets theme colors.
 When the app opens, the address in the browser bar (for example `https://bluetide-chile-salmon.streamlit.app`) is your public dashboard URL. Use it for the clickable link on your final slide. Check it in a private/incognito window to confirm it opens without signing in.
 
 ### Step 6. Add API keys (optional, recommended)
-The dashboard runs without keys. Each key adds one more live feed.
+The dashboard runs without keys. Without keys, 7.1 and 7.2 use official keyless fallbacks and 3.3 stays UNAVAILABLE (the Census API has no keyless option). Keys make 7.1 and 7.2 use the primary APIs and turn on 3.3 and the reference-flight check.
 
 | Key | Adds | Free registration |
 | --- | --- | --- |
@@ -138,7 +140,11 @@ pytest
 | Criterion | How the app meets it |
 | --- | --- |
 | Category coverage | 8 categories x 3 indicators, shown as 8 panels and in the register |
-| Indicator design standards | Every indicator: named source with link, update frequency, leading/lagging label, three numeric thresholds, owner, response and notification for each threshold |
-| Leading vs lagging | 18 of 24 leading (75%), labeled on every row with a justification |
+| Indicator design standards | Every indicator: named source with link, source publication and dashboard retrieval frequency, leading/lagging label, three numeric thresholds, owner, response and notification for each threshold |
+| Leading vs lagging | 19 of 24 leading (79%), labeled on every row with a justification |
 | Source authority | Government agencies, regulators, IATA, audited filings and Verisk CargoNet, each with a source date on screen |
 | Presentation-readiness | Legend and tags on screen, presenter quick jump, in-app operator guide, 3-minute walkthrough, dated fallbacks if feeds fail |
+
+## AI use and verification disclosure
+
+Built for an SCMT 467 class project with the help of an AI assistant (Anthropic's Claude), which drafted the framework, code, tests and documentation from the team's milestones. The team reviewed, approved, deployed and is responsible for the content. External values are either live from the named source or dated manual observations with source links; unverifiable values are shown as UNAVAILABLE. See OPERATOR_GUIDE.md, section 14.

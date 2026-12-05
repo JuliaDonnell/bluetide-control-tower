@@ -225,9 +225,78 @@ def sidebar(S):
         st.caption(f"Automatic feeds responding: {live_ok} of {len(S['live'])}")
         if not S["cfg"]:
             st.caption("No API keys configured: keyed feeds show dated fallbacks or UNAVAILABLE.")
+        st.caption("Student project. Built with AI assistance and verified by the team; see Operator Guide.")
 
 
 # ============================================================ page 1: executive
+EXEC_LABEL = {  # compact labels for the executive cards only; full names stay in the Indicator Register
+    "1.1": "Political stability", "1.2": "Travel advisory", "1.3": "Sovereign outlook",
+    "2.1": "FDA refusals", "2.2": "SMA enforcement", "2.3": "Parent leverage",
+    "3.1": "Sec. 301 rate", "3.2": "Fed. Register", "3.3": "U.S. imports YoY",
+    "4.1": "Ref. flight delay", "4.2": "FAA MIA / PHL", "4.3": "LatAm load factor",
+    "5.1": "SCL visibility", "5.2": "NWS MIA / PHL", "5.3": "Ruta 5 rain",
+    "6.1": "CISA KEV matches", "6.2": "Carrier cyber filings", "6.3": "Fictitious pickups",
+    "7.1": "USD/CLP 30-day", "7.2": "Jet fuel 4-week", "7.3": "Landed cost / lb",
+    "8.1": "Projected CO2e", "8.2": "Forced-labor screen", "8.3": "ASC/BAP sites",
+}
+
+
+def _plural(n, word):
+    n = int(n)
+    return f"{n} {word}{'' if n == 1 else 's'}"
+
+
+def exec_key_value(ind, o, ev):
+    """Short, readable key value for the executive cards. Returns (text, muted). The full value text
+    is unchanged in the Indicator Register and appears on hover."""
+    o = o or {}
+    v = o.get("value")
+    if ev["status"] == "UNAVAILABLE":
+        if v is None and not o.get("escalation"):
+            return "No data", True
+        if ev.get("expired"):
+            return "Expired", True
+        if o.get("partial"):
+            return "Incomplete", True
+    iid = ind["id"]
+    try:
+        if iid == "4.1" and v is None and o.get("escalation"):
+            return "Cancelled", False
+        if v is None:
+            return "Escalated", False
+        fmt = {
+            "1.1": lambda: f"{v:.1f} / 100",
+            "1.2": lambda: f"Level {int(v)}",
+            "1.3": lambda: f"{int(v)} negative",
+            "2.1": lambda: _plural(v, "refusal"),
+            "2.2": lambda: _plural(v, "new action"),
+            "2.3": lambda: f"{v:.2f}x",
+            "3.1": lambda: f"{v:g}%",
+            "3.2": lambda: _plural(v, "notice"),
+            "3.3": lambda: f"{v:+.1f}%",
+            "4.1": lambda: f"{v:.1f} h late",
+            "4.2": lambda: {0: "No delays", 1: "Delays 30-90 min", 2: "Stop / >90 min"}.get(int(v), str(v)),
+            "4.3": lambda: f"{v:.1f}%",
+            "5.1": lambda: ("Thunderstorm" if v.get("thunderstorm") else
+                            (f"{v['visibility_m'] / 1000:.0f} km" if v.get("visibility_m") is not None else "n/a")
+                            + (f" / {v['ceiling_ft']:,} ft" if v.get("ceiling_ft") is not None else " / no ceiling")),
+            "5.2": lambda: {0: "No alerts", 1: "Minor", 2: "Moderate", 3: "Severe", 4: "Extreme"}.get(int(v), str(v)),
+            "5.3": lambda: f"{v:.1f} mm/day",
+            "6.1": lambda: _plural(v, "match").replace("matchs", "matches"),
+            "6.2": lambda: _plural(v, "filing"),
+            "6.3": lambda: f"{v:.1f}%",
+            "7.1": lambda: f"{(o.get('details') or {}).get('signed_change_pct', o.get('signed_change_pct', v)):+.2f}%",
+            "7.2": lambda: f"{v:+.1f}%",
+            "7.3": lambda: f"${v:.2f}",
+            "8.1": lambda: f"{v:,.0f} kg",
+            "8.2": lambda: {0: "Cleared", 1: "Not cleared", 2: "Match found"}.get(int(v), str(v)),
+            "8.3": lambda: f"{v:.0f}%",
+        }[iid]
+        return fmt(), False
+    except Exception:
+        txt = value_text(o)
+        return (txt[:16] + "...") if len(txt) > 18 else txt, False
+
 def route_map(S):
     L = C.LOCATIONS
     fig = go.Figure()
@@ -235,17 +304,18 @@ def route_map(S):
     def line(a, b, name, color, dash, width):
         fig.add_trace(go.Scattergeo(lon=[L[a]["lon"], L[b]["lon"]], lat=[L[a]["lat"], L[b]["lat"]], mode="lines",
                                     line=dict(color=color, width=width, dash=dash), name=name, hoverinfo="name",
-                                    legendgroup=name, showlegend=True))
+                                    showlegend=False))
 
     line("PMC", "SCL", "Refrigerated truck, Puerto Montt-Santiago (primary, ~1,000 km)", "#5FD3B3", "solid", 4)
     line("SCL", "PHL", "Proposed direct SCL-PHL air (UNCONFIRMED service)", "#7FC8D6", "dash", 2.5)
     fig.add_trace(go.Scattergeo(lon=[L["SCL"]["lon"], L["MIA"]["lon"], L["PHL"]["lon"]],
                                 lat=[L["SCL"]["lat"], L["MIA"]["lat"], L["PHL"]["lat"]], mode="lines",
                                 line=dict(color="#F2B544", width=2.5, dash="dot"),
-                                name="Contingency SCL-MIA-PHL", hoverinfo="name"))
+                                name="Contingency SCL-MIA-PHL", hoverinfo="name", showlegend=False))
     fig.add_trace(go.Scattergeo(lon=[v["lon"] for v in L.values()], lat=[v["lat"] for v in L.values()],
                                 text=[k if k != "PMC" else "Puerto Montt" for k in L], hovertext=[v["name"] for v in L.values()],
-                                mode="markers+text", textposition="middle right", hoverinfo="text",
+                                mode="markers+text", textposition=["middle left", "middle left", "middle left", "middle right"],
+                                hoverinfo="text",
                                 textfont=dict(color="#FFFFFF", size=12),
                                 marker=dict(size=10, color="#FFFFFF", line=dict(color=C.TEAL, width=3)), showlegend=False))
     pos = S["rt"]["opensky"].get("pos")
@@ -256,14 +326,12 @@ def route_map(S):
                                     text=[f"Reference aircraft {pos.get('callsign') or ''}"], textposition="top center",
                                     textfont=dict(color="#F2B544", size=11),
                                     marker=dict(symbol="triangle-up", size=14, color="#F2B544"),
-                                    name="Comparable LATAM Cargo aircraft (ADS-B, not our shipment)"))
+                                    name="Comparable LATAM Cargo aircraft (ADS-B, not our shipment)", showlegend=False))
     fig.update_geos(projection_type="natural earth", showland=True, landcolor="#1F4C63", showocean=True,
                     oceancolor="#0B2635", showcountries=True, countrycolor="#3A7891", coastlinecolor="#3A7891",
-                    showlakes=False, bgcolor=C.NAVY, lataxis_range=[-47, 46], lonaxis_range=[-102, -38],
+                    showlakes=False, bgcolor=C.NAVY, lataxis_range=[-48, 46], lonaxis_range=[-118, -30],
                     showframe=False)
-    fig.update_layout(height=470, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor=C.NAVY,
-                      legend=dict(orientation="h", yanchor="bottom", y=0.0, x=0.01, font=dict(color="#E8EEF0", size=11),
-                                  bgcolor="rgba(16,51,71,0.75)"))
+    fig.update_layout(height=440, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor=C.NAVY, showlegend=False)
     return fig, (pos is not None and verified)
 
 
@@ -274,28 +342,32 @@ def page_executive(S):
                           [f"Last data refresh: {fmt_ts(S['refreshed'])}",
                            "Hypothetical shipment: targets and modeled values are not shipment readings"]),
                 unsafe_allow_html=True)
-    k = st.columns(4)
-    k[0].markdown(ui.kpi("Target transit", "72 hours", "Door to door, project target", "PROJECT TARGET"), unsafe_allow_html=True)
-    k[1].markdown(ui.kpi("Target product temperature", "0-2 °C", "Operational target, not a regulatory limit", "PROJECT TARGET"), unsafe_allow_html=True)
-    k[2].markdown(ui.kpi("Modeled landed cost", "$70,661.88 | $7.07/lb", "Milestone 3 model, CIP PHL", "MODELED"), unsafe_allow_html=True)
-    k[3].markdown(ui.kpi("Modeled transport emissions", "26,407 kg CO2e", "Milestone 7 estimate, not measured", "MODELED"), unsafe_allow_html=True)
+    st.markdown(ui.grid([
+        ui.kpi("Target transit", ui.nb("72 hours"), "Door to door; project target", "PROJECT TARGET"),
+        ui.kpi("Target product temperature", ui.nb("0–2 °C"), "Operational target, not a regulatory limit", "PROJECT TARGET"),
+        ui.kpi("Modeled landed cost", ui.nb("$70,661.88"), "$7.07 per lb | Milestone 3 model, CIP PHL", "MODELED"),
+        ui.kpi("Modeled transport emissions", ui.nb("26,407 kg CO₂e"), "Milestone 7 estimate, not measured", "MODELED"),
+    ]), unsafe_allow_html=True)
 
     evs, obs, ind_map = S["evs"], S["obs"], S["ind_map"]
     n = {s: sum(1 for e in evs.values() if e["status"] == s) for s in ("CRITICAL", "WARNING", "UNAVAILABLE", "NORMAL")}
     n_stale = sum(1 for e in evs.values() if e["stale"] and not e["expired"])
     exc = evaluate_exceptions(**exception_inputs("exc_"))
     n_exc = sum(1 for x in exc if x["triggered"])
-    st.markdown('<div class="sumbar">' + ui.sumbox(n["CRITICAL"], "Critical risks", C.STATUS_COLORS["CRITICAL"]) +
-                ui.sumbox(n["WARNING"], "Active warnings", C.STATUS_COLORS["WARNING"]) +
-                ui.sumbox(n["NORMAL"], "Normal", C.STATUS_COLORS["NORMAL"]) +
-                ui.sumbox(n["UNAVAILABLE"], "Unavailable (gray)", C.STATUS_COLORS["UNAVAILABLE"]) +
-                ui.sumbox(n_stale, "Stale data", C.DATA_CLASS_COLORS["STALE"]) +
-                ui.sumbox(n_exc, "Exceptions triggered (simulated)", C.NAVY) + "</div>", unsafe_allow_html=True)
+    st.markdown(ui.grid([ui.sumbox(n["CRITICAL"], "Critical risks", C.STATUS_COLORS["CRITICAL"]),
+                         ui.sumbox(n["WARNING"], "Active warnings", C.STATUS_COLORS["WARNING"]),
+                         ui.sumbox(n["NORMAL"], "Normal", C.STATUS_COLORS["NORMAL"]),
+                         ui.sumbox(n["UNAVAILABLE"], "Unavailable (gray)", C.STATUS_COLORS["UNAVAILABLE"]),
+                         ui.sumbox(n_stale, "Stale data", C.DATA_CLASS_COLORS["STALE"]),
+                         ui.sumbox(n_exc, "Exceptions triggered (simulated)", C.NAVY)], "grid6"), unsafe_allow_html=True)
 
     left, right = st.columns([7, 5])
     with left:
         fig, shown = route_map(S)
         st.plotly_chart(fig, config={"displayModeBar": False})
+        st.markdown(ui.legend([("Refrigerated truck, Puerto Montt–Santiago (primary, ~1,000 km)", "#2BA88A", "solid"),
+                               ("Proposed direct SCL–PHL air (service UNCONFIRMED)", "#16788A", "dashed"),
+                               ("Contingency SCL–MIA–PHL", "#D99A00", "dotted")]), unsafe_allow_html=True)
         st.caption("Schematic routes. Direct Santiago-Philadelphia cargo service is not confirmed. "
                    + ("Reference aircraft position shown from OpenSky ADS-B (not our shipment)." if shown else
                       "Comparable aircraft position appears only after a verified reference-flight check and an OpenSky fix."))
@@ -308,30 +380,32 @@ def page_executive(S):
             ind = ind_map[iid]
             lvl = ev["status"].lower()
             nt = ind["notify"][lvl]
+            key, _ = exec_key_value(ind, obs.get(iid), ev)
             items.append(f'<div class="act" style="border-left-color:{C.STATUS_COLORS[ev["status"]]}">'
-                         f'<b>{ui.e(iid)} {ui.e(ind["name"])}</b> {ui.pill(ev["status"])}<br>'
-                         f'{ui.e(value_text(obs.get(iid)))}<br>'
-                         f'<span class="muted">Action ({ui.e(ind["owner"])}):</span> {ui.e(ind["responses"][lvl])}<br>'
-                         f'<span class="muted">Notify:</span> {ui.e(nt["recipients"])} | {ui.e(nt["deadline"])}</div>')
+                         f'<div class="ah"><b>{ui.e(iid)} {ui.e(EXEC_LABEL.get(iid, ind["short"]))}</b>'
+                         f'<span class="akv">{ui.e(key)}</span>{ui.status_chip(ev["status"])}</div>'
+                         f'<div class="ar"><span class="muted">Owner</span> {ui.e(ind["owner"])}</div>'
+                         f'<div class="ar"><span class="muted">Notify</span> {ui.e(nt["recipients"])} | {ui.e(nt["deadline"])}</div></div>')
         unav = [iid for iid, ev in sorted(evs.items()) if ev["status"] == "UNAVAILABLE"]
         stale = [iid for iid, ev in sorted(evs.items()) if ev["stale"] and not ev["expired"]]
         body = "".join(items) or '<div class="muted">No active warnings or critical risks.</div>'
-        body += (f'<div class="act"><b>Unavailable ({len(unav)})</b><br>{ui.e(", ".join(unav) or "None")}<br>'
-                 f'<span class="muted">Treated as unknown risk, not as normal. Check keys and source status.</span></div>')
-        body += f'<div class="act"><b>Stale ({len(stale)})</b><br>{ui.e(", ".join(stale) or "None")}</div>'
+        body += (f'<div class="act act-q"><div class="ar"><b>No current data ({len(unav)}):</b> {ui.e(", ".join(unav) or "none")}</div>'
+                 f'<div class="ar"><b>Stale ({len(stale)}):</b> {ui.e(", ".join(stale) or "none")}</div>'
+                 f'<div class="ar muted">Unknown risk, not normal. Full responses: Indicator Register.</div></div>')
         st.markdown(f'<div class="actions"><h4>Executive summary: required actions</h4>{body}</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="sec-title">Risk categories</div>', unsafe_allow_html=True)
-    cats = S["reg"]["categories"]
-    for row_start in (0, 4):
-        cols = st.columns(4)
-        for col, cat in zip(cols, cats[row_start:row_start + 4]):
-            rows = []
-            for ind in S["cats"][cat["id"]]:
-                ev = evs[ind["id"]]
-                rows.append({"id": ind["id"], "short": short_name(ind), "status": ev["status"],
-                             "value": value_text(obs.get(ind["id"])), "tags": [t for t in ev["tags"] if t != "UNAVAILABLE"]})
-            col.markdown(ui.category_panel(cat, S["rolls"][cat["id"]], rows), unsafe_allow_html=True)
+    panels = []
+    for cat in S["reg"]["categories"]:
+        rows = []
+        for ind in S["cats"][cat["id"]]:
+            ev, o = evs[ind["id"]], obs.get(ind["id"])
+            key, muted = exec_key_value(ind, o, ev)
+            rows.append({"id": ind["id"], "label": EXEC_LABEL.get(ind["id"], ind.get("short") or short_name(ind)),
+                         "key": key, "muted": muted, "status": ev["status"], "tags": ev["tags"],
+                         "title": f"{ind['name']}: {value_text(o)}"})
+        panels.append(ui.category_panel(cat, S["rolls"][cat["id"]], rows))
+    st.markdown(ui.exec_legend() + ui.xgrid(panels), unsafe_allow_html=True)
     st.caption("Category status = highest confirmed level among its three indicators. INCOMPLETE means at least one "
                "indicator is unavailable, so the category cannot be confirmed as fully normal. Thresholds are proposed "
                "management thresholds unless marked ESTABLISHED; none is a regulatory or food-safety requirement.")
@@ -360,7 +434,8 @@ def indicator_detail(S, ind):
         ("Source observation date", fmt_ts(o.get("observed")) if o.get("observed") else "n/a"),
         ("Last successful retrieval", fmt_ts(retrieved) if retrieved else
          (f"n/a (manual; last checked {o.get('checked')})" if o.get("checked") else "n/a (not retrieved by this deployment)")),
-        ("Update frequency", ind["frequency"]),
+        ("Source publication frequency", ind.get("publication_frequency", ind["frequency"])),
+        ("Dashboard retrieval", ind.get("retrieval_frequency", "")),
         ("Responsible owner", ind["owner"]),
         ("Required response now", ind["responses"][lvl] if lvl else "Data unavailable: owner must restore or verify the source before relying on this indicator."),
         ("Notify now", f"{ind['notify'][lvl]['recipients']} | {ind['notify'][lvl]['deadline']}" if lvl else
@@ -379,19 +454,25 @@ def indicator_detail(S, ind):
     st.markdown(ui.detail_table(rows, raw_html_keys={"Authoritative source"}), unsafe_allow_html=True)
 
     if ind.get("tariff_tiers"):
-        st.markdown("**Tariff evidence tiers**")
+        st.markdown("**Tariff evidence tiers (kept separate)**")
         st.markdown(ui.detail_table([
-            ("1. Modeled assumption", "12.5% (Milestone 3 landed-cost model)"),
-            ("2. Policy-level evidence", f"{value_text(o)} | {source_kind_text(o)}"),
-            ("3. Broker product-level confirmation", "Not obtained (PRIVATE). No binding tariff determination exists for this hypothetical shipment."),
+            ("1. Project model assumption", "12.5% additional duty used in the Milestone 3 landed-cost model ($5,625 on $45,000)."),
+            ("2. Published policy rate", f"{value_text(o)}. Authority: Section 301 of the Trade Act of 1974 (USTR forced-labor "
+                                         f"actions, FR 2026-15181; CBP CSMS #69326983); exceptions in 9903.05.85-9903.05.92. "
+                                         f"{source_kind_text(o)}"),
+            ("3. Product-specific applicability", "Not determined (PRIVATE). Requires a licensed customs broker to confirm "
+                                                  "classification, origin and any exception at entry. A published policy rate "
+                                                  "does not establish this shipment's legal tariff liability."),
         ]), unsafe_allow_html=True)
 
     d = o.get("details") or {}
     if iid == "3.2" and d.get("documents"):
         for doc in d["documents"]:
             st.markdown(f"- [{doc.get('title')}]({doc.get('html_url')}) ({doc.get('publication_date')}, {doc.get('type')})")
-    if iid == "6.1" and d.get("matches"):
-        st.dataframe(d["matches"], hide_index=True)
+    if iid == "6.1":
+        st.caption("Illustrative watchlist (BlueTide Global is hypothetical): " + ", ".join(ind.get("watchlist", [])))
+        if d.get("matches"):
+            st.dataframe(d["matches"], hide_index=True)
     if iid == "5.1" and (d.get("raw_taf") or d.get("raw_metar")):
         st.code(f"{d.get('raw_metar', '')}\n{d.get('raw_taf', '')}", language=None)
     if iid == "8.1":
@@ -453,7 +534,7 @@ def manual_form(S, ind):
     cur = S["obs"].get(iid) or {}
     with st.form(f"mf_{iid}"):
         st.markdown("**Update manual observation** (session only until you download the file and commit it to GitHub)")
-        c = st.columns(4)
+        c = st.columns(2) + st.columns(2)
         val = c[0].text_input(f"Value ({ind.get('unit', '')})", "" if cur.get("value") is None else str(cur.get("value")))
         observed = c[1].text_input("Source observation date (YYYY-MM-DD)", cur.get("observed") or "")
         checked = c[2].text_input("Checked on (YYYY-MM-DD)", date.today().isoformat())
@@ -488,7 +569,10 @@ def merged_manual_file(S):
 
 
 def page_register(S):
-    st.markdown(ui.header("Indicator Register", "24 indicators | 8 categories | 18 leading, 6 lagging",
+    n_lead = sum(1 for i in S["reg"]["indicators"] if i["type"] == "Leading")
+    n_all = len(S["reg"]["indicators"])
+    st.markdown(ui.header("Indicator Register", f"{n_all} indicators | {len(S['reg']['categories'])} categories | "
+                                                f"{n_lead} leading ({n_lead / n_all:.0%}), {n_all - n_lead} lagging",
                           [f"Last data refresh: {fmt_ts(S['refreshed'])}"]), unsafe_allow_html=True)
     c = st.columns([2, 2, 3])
     c[0].selectbox("Presenter", ["All presenters", "Person 1", "Person 2", "Person 3", "Person 4"], key="presenter")
@@ -528,7 +612,8 @@ def page_register(S):
 
 # ============================================================ page 3: exceptions
 def exception_controls(prefix):
-    c = st.columns(4)
+    top, bottom = st.columns(2), st.columns(2)
+    c = [top[0], top[1], bottom[0], bottom[1]]
     with c[0]:
         st.markdown("**E1 Flight**")
         st.slider("Expected departure delay (h)", 0.0, 48.0, step=0.5, key=f"{prefix}delay_hours")
@@ -548,18 +633,22 @@ def exception_controls(prefix):
         st.selectbox("Agency", ["FDA", "CBP", "USDA/APHIS", "Other"], key=f"{prefix}hold_agency")
 
 
+def exception_card_html(x):
+    color = ui.EXC_COLORS[x["state"]]
+    body = (f'<div class="exc" style="border-top-color:{color}"><h5>{ui.e(x["id"])} {ui.e(x["title"])}</h5>'
+            f'<div class="tags"><span class="pill" style="background:{color}">{ui.e(x["state"])}</span>{ui.tag("SIMULATED")}</div>'
+            f'<span class="muted">Condition:</span> {ui.e(x["condition"])}<br>')
+    if x["state"] != "CLEAR":
+        body += (f'<span class="muted">Owner:</span> {ui.e(x["owner"])}<br><span class="muted">Response:</span> {ui.e(x["action"])}<br>'
+                 f'<span class="muted">Notify:</span> {ui.e(x["recipients"])}<br><span class="muted">Deadline:</span> {ui.e(x["deadline"])}<br>'
+                 f'<span class="muted">No message has been sent; this is a simulation.</span>')
+    else:
+        body += f'<span class="muted">Owner if triggered:</span> {ui.e(x["owner"])}'
+    return body + "</div>"
+
+
 def exception_cards(exc):
-    cols = st.columns(4)
-    for col, x in zip(cols, exc):
-        color = ui.EXC_COLORS[x["state"]]
-        col.markdown(
-            f'<div class="exc" style="border-top-color:{color}"><h5>{ui.e(x["id"])} {ui.e(x["title"])}</h5>'
-            f'<span class="pill" style="background:{color}">{ui.e(x["state"])}</span> {ui.tag("SIMULATED")}<br><br>'
-            f'<span class="muted">Condition:</span> {ui.e(x["condition"])}<br>'
-            + (f'<span class="muted">Owner:</span> {ui.e(x["owner"])}<br><span class="muted">Response:</span> {ui.e(x["action"])}<br>'
-               f'<span class="muted">Notify:</span> {ui.e(x["recipients"])}<br><span class="muted">Deadline:</span> {ui.e(x["deadline"])}<br>'
-               f'<span class="muted">No message has been sent; this is a simulation.</span>' if x["state"] != "CLEAR" else
-               f'<span class="muted">Owner if triggered:</span> {ui.e(x["owner"])}') + "</div>", unsafe_allow_html=True)
+    st.markdown(ui.grid([exception_card_html(x) for x in exc]), unsafe_allow_html=True)
 
 
 def page_exceptions(S):
@@ -582,9 +671,9 @@ def page_exceptions(S):
     rows = []
     for iid in ("4.1", "4.2", "5.1", "5.2", "5.3"):
         ev, ind = S["evs"][iid], S["ind_map"][iid]
-        rows.append({"Indicator": f"{iid} {ind['name']}", "Status": ev["status"], "Value": value_text(S["obs"].get(iid)),
-                     "Data": " ".join(t for t in ev["tags"] if t)})
-    st.dataframe(rows, hide_index=True)
+        rows.append([f"{iid} {ind['short']}", ui.Raw(ui.pill(ev["status"])), value_text(S["obs"].get(iid)),
+                     ui.Raw('<span class="tags">' + "".join(ui.tag(t) for t in ev["tags"] if t) + "</span>")])
+    st.markdown(ui.data_table(["Indicator", "Status", "Value", "Data"], rows), unsafe_allow_html=True)
     if S["evs"]["4.1"]["status"] in ("WARNING", "CRITICAL"):
         st.markdown('<div class="banner">The comparable SCL-MIA flight is delayed. Because Miami is also the contingency '
                     'gateway, evaluate contingency availability (next confirmed flights, other gateways or carriers, SCL '
@@ -611,11 +700,12 @@ def page_scenarios(S):
     c[2].button("Reset to baseline", on_click=apply_preset, args=("Normal project conditions",))
 
     exception_controls("scn_")
-    c = st.columns(4)
+    st.markdown('<div class="sec-title">Cost and emissions inputs</div>', unsafe_allow_html=True)
+    c = st.columns(2) + st.columns(2)
     c[0].number_input("Additional tariff (%)", 0.0, 100.0, step=0.5, key="scn_tariff_pct")
     c[1].number_input("Air freight rate ($/lb)", 0.0, 10.0, step=0.01, key="scn_freight_rate")
     c[2].number_input("Chargeable weight (lb)", 1000.0, 20000.0, step=100.0, key="scn_chargeable_lb")
-    c[3].number_input("Transport emissions (kg CO2e)", 0.0, 100000.0, step=100.0, key="scn_emissions_kg")
+    c[3].number_input("Projected transport emissions (kg CO2e)", 0.0, 100000.0, step=100.0, key="scn_emissions_kg")
     st.caption(f"Reference: chargeable weight 10,000 lb (model) or 10,600 lb (gross). Emissions 26,407 kg direct; "
                f"about {route_emissions('miami'):,.0f} kg via Miami (team estimate).")
 
@@ -624,15 +714,14 @@ def page_scenarios(S):
     scn = landed_cost(tariff_pct=ss.scn_tariff_pct, freight_rate=ss.scn_freight_rate, chargeable_lb=ss.scn_chargeable_lb)
     rows = []
     for key, label in (("product", "Product (FOB)"), ("freight", "Air freight"), ("duty", "Additional duty"),
-                       ("other", "Insurance, MPF, brokerage, drayage, inland"), ("total", "Total landed cost")):
-        rows.append({"Component": label, "Baseline ($)": f"{base[key]:,.2f}", "Scenario ($)": f"{scn[key]:,.2f}",
-                     "Change ($)": f"{scn[key] - base[key]:+,.2f}"})
-    rows.append({"Component": "Per lb (10,000 lb net)", "Baseline ($)": f"{base['per_lb']:.2f}",
-                 "Scenario ($)": f"{scn['per_lb']:.2f}", "Change ($)": f"{scn['per_lb'] - base['per_lb']:+.2f}"})
+                       ("other", "Insurance, MPF, brokerage, drayage, inland freight"), ("total", "Total landed cost")):
+        rows.append([label, f"{base[key]:,.2f}", f"{scn[key]:,.2f}", f"{scn[key] - base[key]:+,.2f}"])
+    rows.append(["Per lb (10,000 lb net)", f"{base['per_lb']:.2f}", f"{scn['per_lb']:.2f}", f"{scn['per_lb'] - base['per_lb']:+.2f}"])
     left, right = st.columns([3, 2])
     with left:
         st.markdown('<div class="sec-title">Projected landed cost (MODELED)</div>', unsafe_allow_html=True)
-        st.dataframe(rows, hide_index=True)
+        st.markdown(ui.data_table(["Component", "Baseline ($)", "Scenario ($)", "Change ($)"], rows, {1, 2, 3}),
+                    unsafe_allow_html=True)
     with right:
         st.markdown('<div class="sec-title">Scenario indicator statuses</div>', unsafe_allow_html=True)
         im = S["ind_map"]
