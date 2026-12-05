@@ -36,9 +36,33 @@ KEYED = {"census_salmon": "CENSUS_API_KEY", "bcch_fx": "BCCH_TOKEN|BCCH_USER", "
 
 
 # ============================================================ data loading
+OPTIONAL_DEFAULTS = {"unit": "", "relevance": "", "api_auth": "", "proxy_note": "", "proposed_note": "",
+                     "type_justification": "", "source_url": "", "watchlist": [], "tariff_tiers": False}
+
+
+def normalize_indicators(reg: dict) -> dict:
+    """Fill optional fields so the app works with any version of indicators.json (older files lack
+    'short', 'publication_frequency' and 'retrieval_frequency'). Required fields are still validated
+    by registry.load_indicators()."""
+    for ind in reg.get("indicators", []):
+        for k, v in OPTIONAL_DEFAULTS.items():
+            if ind.get(k) is None:
+                ind[k] = list(v) if isinstance(v, list) else v
+        if not ind.get("short"):
+            n = ind.get("name", ind.get("id", ""))
+            ind["short"] = n if len(n) <= 46 else n[:44] + "..."
+        if not ind.get("publication_frequency"):
+            ind["publication_frequency"] = ind.get("frequency", "")
+        if not ind.get("retrieval_frequency"):
+            ind["retrieval_frequency"] = ("Manual update by the owner" if ind.get("data_class") == "MANUAL" else
+                                          "Calculated in the app" if ind.get("data_class") == "MODELED" else
+                                          "Automatic, cached up to 10 min")
+    return reg
+
+
 @st.cache_data(show_spinner=False)
 def load_registry():
-    return registry.load_indicators()
+    return normalize_indicators(registry.load_indicators())
 
 
 @st.cache_data(show_spinner=False)
@@ -382,7 +406,7 @@ def page_executive(S):
             nt = ind["notify"][lvl]
             key, _ = exec_key_value(ind, obs.get(iid), ev)
             items.append(f'<div class="act" style="border-left-color:{C.STATUS_COLORS[ev["status"]]}">'
-                         f'<div class="ah"><b>{ui.e(iid)} {ui.e(EXEC_LABEL.get(iid, ind["short"]))}</b>'
+                         f'<div class="ah"><b>{ui.e(iid)} {ui.e(EXEC_LABEL.get(iid) or ind.get("short") or ind.get("name", iid))}</b>'
                          f'<span class="akv">{ui.e(key)}</span>{ui.status_chip(ev["status"])}</div>'
                          f'<div class="ar"><span class="muted">Owner</span> {ui.e(ind["owner"])}</div>'
                          f'<div class="ar"><span class="muted">Notify</span> {ui.e(nt["recipients"])} | {ui.e(nt["deadline"])}</div></div>')
@@ -430,7 +454,7 @@ def indicator_detail(S, ind):
         ("Threshold basis", basis),
         ("Leading / lagging", f"{ind['type']}: {ind['type_justification']}"),
         ("Data classification", " ".join(ev["tags"]) + " | " + source_kind_text(o)),
-        ("Authoritative source", ui.link(o.get("source_url") or ind["source_url"], ind["source_name"])),
+        ("Authoritative source", ui.link(o.get("source_url") or ind.get("source_url", ""), ind.get("source_name", ""))),
         ("Source observation date", fmt_ts(o.get("observed")) if o.get("observed") else "n/a"),
         ("Last successful retrieval", fmt_ts(retrieved) if retrieved else
          (f"n/a (manual; last checked {o.get('checked')})" if o.get("checked") else "n/a (not retrieved by this deployment)")),
@@ -443,7 +467,7 @@ def indicator_detail(S, ind):
         ("All responses", f"Normal: {ind['responses']['normal']} | Warning: {ind['responses']['warning']} | Critical: {ind['responses']['critical']}"),
         ("All notifications", " | ".join(f"{k.title()}: {v['recipients']} ({v['deadline']})" for k, v in ind["notify"].items())),
         ("Definition", ind["definition"]),
-        ("Relevance", ind["relevance"]),
+        ("Relevance", ind.get("relevance", "")),
         ("API and authentication", ind.get("api_auth", "")),
     ]
     notes = [x for x in (o.get("note"), ind.get("proxy_note"), ind.get("proposed_note")) if x]
@@ -541,7 +565,7 @@ def manual_form(S, ind):
         esc = c[3].selectbox("Owner escalation", ["None", "WARNING", "CRITICAL"], index=0)
         disp = st.text_input("Display text", cur.get("display") or "")
         reason = st.text_input("Escalation reason / note", cur.get("escalation_reason") or "")
-        url = st.text_input("Source URL", cur.get("source_url") or ind["source_url"])
+        url = st.text_input("Source URL", cur.get("source_url") or ind.get("source_url", ""))
         if st.form_submit_button("Save for this session"):
             try:
                 v = None if val.strip() == "" else float(val)
@@ -671,7 +695,7 @@ def page_exceptions(S):
     rows = []
     for iid in ("4.1", "4.2", "5.1", "5.2", "5.3"):
         ev, ind = S["evs"][iid], S["ind_map"][iid]
-        rows.append([f"{iid} {ind['short']}", ui.Raw(ui.pill(ev["status"])), value_text(S["obs"].get(iid)),
+        rows.append([f"{iid} {ind.get('short') or ind.get('name', '')}", ui.Raw(ui.pill(ev["status"])), value_text(S["obs"].get(iid)),
                      ui.Raw('<span class="tags">' + "".join(ui.tag(t) for t in ev["tags"] if t) + "</span>")])
     st.markdown(ui.data_table(["Indicator", "Status", "Value", "Data"], rows), unsafe_allow_html=True)
     if S["evs"]["4.1"]["status"] in ("WARNING", "CRITICAL"):
@@ -755,7 +779,7 @@ def page_guide(S):
             st.warning("OPERATOR_GUIDE.md not found in the repository.")
     with tabs[1]:
         rows = [{"ID": i["id"], "Indicator": i["name"], "Type": i["type"], "Data class": i["data_class"],
-                 "Source": i["source_name"], "URL": i["source_url"], "Frequency": i["frequency"],
+                 "Source": i.get("source_name", ""), "URL": i.get("source_url", ""), "Frequency": i.get("frequency", ""),
                  "Access": i.get("api_auth", "")} for i in S["reg"]["indicators"]]
         st.dataframe(rows, hide_index=True, column_config={"URL": st.column_config.LinkColumn("URL")})
         st.caption("Weather data for 5.3 by Open-Meteo.com (CC BY 4.0). " + S["reg"]["threshold_policy"])
