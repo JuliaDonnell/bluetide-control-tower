@@ -48,12 +48,12 @@ EXCEPTION_DEFS = {
     "E2": {
         "title": "Carrier capacity unconfirmed 24 hours before departure",
         "owner": "U.S. freight forwarder operations lead",
-        "action": "Contact the backup carrier (American Airlines Cargo); verify capacity and a 0-2 C handling plan (its standard cold rooms run +2 to +8 C).",
+        "action": "Contact the backup carrier (American Airlines Cargo); verify capacity and a 0–2 °C handling plan (its standard cold rooms run +2 to +8 °C).",
         "recipients": "Procurement lead; BlueTide receiving",
         "deadline": "At T-24 h; backup decision by T-12 h (proposed timeframe)",
     },
     "E3": {
-        "title": "Product temperature outside 0-2 C for 30 minutes",
+        "title": "Product temperature outside 0–2 °C for 30 minutes",
         "owner": "BlueTide seafood QA lead (handler in custody starts the hold)",
         "action": "Refrigerated hold; preserve logger files, product readings and lot IDs; QA review decides release or rejection. Returning to target temperature is not by itself grounds for release.",
         "recipients": "BlueTide QA lead; cargo insurer",
@@ -99,7 +99,7 @@ def evaluate_exceptions(delay_hours: float = 0.0, cancelled: bool = False, disru
     e3 = outside and minutes_outside >= 30
     e3_watch = outside and minutes_outside < 30
     out.append(_exc("E3", e3, e3_watch,
-                    f"Product temperature {temp_c:.1f} C; {minutes_outside:.0f} min outside 0-2 C (trigger: >= 30 min). Internal escalation point, not a food-safety limit."))
+                    f"Product temperature {temp_c:.1f} °C; {minutes_outside:.0f} min outside 0–2 °C (trigger: >= 30 min). Internal escalation point, not a food-safety limit."))
 
     # E4
     out.append(_exc("E4", bool(regulatory_hold), False,

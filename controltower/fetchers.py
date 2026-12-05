@@ -21,6 +21,40 @@ class FetchError(Exception):
     pass
 
 
+# ------------------------------------------------------------------ HTML table helper (keyless fallbacks)
+from html.parser import HTMLParser
+
+
+class _TableParser(HTMLParser):
+    """Collects every <table> as a list of rows; each row is a list of cell texts (empty cells kept)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tables, self._stack = [], []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "table":
+            self._stack.append([])
+        elif tag == "tr" and self._stack:
+            self._stack[-1].append([])
+        elif tag in ("td", "th") and self._stack and self._stack[-1]:
+            self._stack[-1][-1].append("")
+
+    def handle_endtag(self, tag):
+        if tag == "table" and self._stack:
+            self.tables.append(self._stack.pop())
+
+    def handle_data(self, data):
+        if self._stack and self._stack[-1] and self._stack[-1][-1]:
+            self._stack[-1][-1][-1] += data
+
+
+def html_tables(text):
+    p = _TableParser()
+    p.feed(text)
+    return [[[c.replace("\xa0", " ").strip() for c in row] for row in t] for t in p.tables]
+
+
 def _now(now=None):
     return now or datetime.now(timezone.utc)
 
@@ -120,7 +154,7 @@ def fetch_fr_notices(cfg, get=http_get, now=None):
 def fetch_census_salmon(cfg, get=http_get, now=None):
     key = cfg.get("CENSUS_API_KEY")
     if not key:
-        raise FetchError("Not configured: add CENSUS_API_KEY in Streamlit Secrets")
+        raise FetchError("Not configured: the Census API requires a free key for every request (no keyless option). Add CENSUS_API_KEY in Streamlit Secrets")
     now = _now(now)
     cty = str(cfg.get("CENSUS_CHILE_CODE") or "3370")
     url = "https://api.census.gov/data/timeseries/intltrade/imports/hs"
@@ -541,68 +575,188 @@ def fetch_sec_cyber(cfg, get=http_get, now=None):
                     note="A LATAM keyword hit requires owner review before it is treated as a confirmed disclosure.")
 
 
-# ======================================================================== 7.1 BCCh
-def fetch_bcch_fx(cfg, get=http_get, now=None):
-    now = _now(now)
-    token, user, pw = cfg.get("BCCH_TOKEN"), cfg.get("BCCH_USER"), cfg.get("BCCH_PASS")
-    if not token and not (user and pw):
-        raise FetchError("Not configured: add BCCH_TOKEN (or BCCH_USER and BCCH_PASS) in Streamlit Secrets")
-    params = {"function": "GetSeries", "timeseries": "F073.TCO.PRE.Z.D",
-              "firstdate": (now - timedelta(days=50)).date().isoformat(), "lastdate": now.date().isoformat()}
-    if token:
-        params["token"] = token
-    else:
-        params["user"], params["pass"] = user, pw
-    data = _json(get("https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx", params=params), "Banco Central de Chile API")
-    if str(data.get("Codigo", "0")) not in ("0",):
-        raise FetchError(f"Banco Central de Chile API: {data.get('Descripcion', 'error')}")
-    obs = ((data.get("Series") or {}).get("Obs")) or []
-    pts = []
-    for o in obs:
-        try:
-            v = float(str(o.get("value")).replace(",", "."))
-            d = datetime.strptime(o.get("indexDateString"), "%d-%m-%Y").date()
-        except (TypeError, ValueError):
-            continue
-        if v == v:  # not NaN
-            pts.append((d, v))
+# ======================================================================== 7.1 BCCh (+ SII keyless fallback)
+def _change_30d(pts, label):
+    """pts: list of (date, value). Returns (chg, (last_d,last_v), (base_d,base_v)) using the observation
+    closest to 30 days before the latest one (within +/-5 days)."""
+    pts = sorted(pts)
     if len(pts) < 2:
-        raise FetchError("Banco Central de Chile API: not enough observations returned")
-    pts.sort()
+        raise FetchError(f"{label}: not enough observations returned")
     last_d, last_v = pts[-1]
     target = last_d - timedelta(days=30)
     near = [p for p in pts if abs((p[0] - target).days) <= 5]
     if not near:
-        raise FetchError("Banco Central de Chile API: no observation within 5 days of 30 days back")
+        raise FetchError(f"{label}: no observation within 5 days of 30 days back")
     base_d, base_v = min(near, key=lambda p: (abs((p[0] - target).days), p[0]))
-    chg = (last_v / base_v - 1) * 100
+    return (last_v / base_v - 1) * 100, (last_d, last_v), (base_d, base_v)
+
+
+def _fx_obs(chg, last, base, now, path, note):
+    (last_d, last_v), (base_d, base_v) = last, base
     return make_obs(round(chg, 2), f"{chg:+.2f}% (CLP {base_v:,.2f} on {base_d} to CLP {last_v:,.2f} on {last_d})",
-                    last_d.isoformat(), now, details={"signed_change_pct": round(chg, 2), "latest": last_v,
-                                                       "latest_date": last_d.isoformat(), "base": base_v,
-                                                       "base_date": base_d.isoformat()})
+                    last_d.isoformat(), now, note=note,
+                    details={"signed_change_pct": round(chg, 2), "latest": last_v, "latest_date": last_d.isoformat(),
+                             "base": base_v, "base_date": base_d.isoformat(), "access_path": path})
 
 
-# ======================================================================== 7.2 EIA
-def fetch_eia_jet(cfg, get=http_get, now=None):
-    key = cfg.get("EIA_API_KEY")
-    if not key:
-        raise FetchError("Not configured: add EIA_API_KEY in Streamlit Secrets")
-    data = _json(get("https://api.eia.gov/v2/seriesid/PET.EER_EPJK_PF4_RGC_DPG.W", params={"api_key": key}),
-                 "EIA API")
-    rows = ((data.get("response") or {}).get("data")) or []
+def parse_sii_dolar(html_text, year):
+    """SII 'Dolar observado' page: uses the combined grid (Dia x Ene..Dic). Chilean number format 1.033,62."""
+    import datetime as _dt
+    months = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
     pts = []
-    for r in rows:
-        try:
-            pts.append((str(r["period"]), float(r["value"])))
-        except (KeyError, TypeError, ValueError):
+    for t in html_tables(html_text):
+        if not t:
             continue
+        hdr = [c.lower() for c in t[0]]
+        if len(hdr) < 13 or not hdr[0].startswith("d") or [h[:3] for h in hdr[1:13]] != months:
+            continue
+        for row in t[1:]:
+            if not row or not row[0].isdigit():
+                continue
+            day = int(row[0])
+            for m, cell in enumerate(row[1:13], start=1):
+                if not cell:
+                    continue
+                try:
+                    v = float(cell.replace(".", "").replace(",", "."))
+                    d = _dt.date(year, m, day)
+                except ValueError:
+                    continue
+                if not 300 <= v <= 3000:
+                    raise FetchError("SII table: value outside plausible CLP/USD range; parsing aborted")
+                pts.append((d, v))
+        if pts:
+            return pts
+    raise FetchError("SII table: day-by-month grid not found (page layout may have changed)")
+
+
+def fetch_sii_fx(cfg, get=http_get, now=None):
+    now = _now(now)
+    pts = []
+    years = [now.year] if now.month > 2 else [now.year - 1, now.year]
+    for y in years:
+        res = get(f"https://www.sii.cl/valores_y_fechas/dolar/dolar{y}.htm", headers={"User-Agent": _ua(cfg)})
+        if not res.ok:
+            raise FetchError(f"SII dolar table: {res.error}")
+        pts += parse_sii_dolar(res.text, y)
+    chg, last, base = _change_30d(pts, "SII dolar table")
+    return _fx_obs(chg, last, base, now, "SII public table (keyless)",
+                   "Official observed dollar rate (Banco Central de Chile) as republished by Chile's tax service (SII); keyless fallback.")
+
+
+def fetch_bcch_fx(cfg, get=http_get, now=None):
+    now = _now(now)
+    token, user, pw = cfg.get("BCCH_TOKEN"), cfg.get("BCCH_USER"), cfg.get("BCCH_PASS")
+    api_error = None
+    if token or (user and pw):
+        params = {"function": "GetSeries", "timeseries": "F073.TCO.PRE.Z.D",
+                  "firstdate": (now - timedelta(days=50)).date().isoformat(), "lastdate": now.date().isoformat()}
+        if token:
+            params["token"] = token
+        else:
+            params["user"], params["pass"] = user, pw
+        try:
+            data = _json(get("https://si3.bcentral.cl/SieteRestWS/SieteRestWS.ashx", params=params), "Banco Central de Chile API")
+            if str(data.get("Codigo", "0")) != "0":
+                raise FetchError(f"Banco Central de Chile API: {data.get('Descripcion', 'error')}")
+            pts = []
+            for o in ((data.get("Series") or {}).get("Obs")) or []:
+                try:
+                    v = float(str(o.get("value")).replace(",", "."))
+                    d = datetime.strptime(o.get("indexDateString"), "%d-%m-%Y").date()
+                except (TypeError, ValueError):
+                    continue
+                if v == v:  # skip NaN (holidays)
+                    pts.append((d, v))
+            chg, last, base = _change_30d(pts, "Banco Central de Chile API")
+            return _fx_obs(chg, last, base, now, "Banco Central de Chile BDE API", "")
+        except FetchError as ex:
+            api_error = str(ex)
+    try:
+        o = fetch_sii_fx(cfg, get, now)
+    except FetchError as ex:
+        prefix = f"{api_error}; " if api_error else "No BCCh credentials configured; "
+        raise FetchError(prefix + f"keyless SII fallback also failed: {ex}")
+    if api_error:
+        o["note"] += f" (BCCh API failed: {api_error})"
+    return o
+
+
+# ======================================================================== 7.2 EIA (+ keyless EIA page fallback)
+_MON = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
+
+
+def parse_eia_weekly_page(html_text):
+    """EIA dnav weekly history table: rows 'YYYY-Mon' then (MM/DD, value) pairs."""
+    import datetime as _dt
+    pts = []
+    for t in html_tables(html_text):
+        for row in t:
+            if not row or not re.fullmatch(r"\d{4}-[A-Z][a-z]{2}", row[0] or ""):
+                continue
+            yr, mon = int(row[0][:4]), _MON.get(row[0][5:8])
+            if not mon:
+                continue
+            cells = row[1:]
+            for i in range(0, len(cells) - 1, 2):
+                dm, val = cells[i], cells[i + 1]
+                m = re.fullmatch(r"(\d{2})/(\d{2})", dm or "")
+                if not m or not val:
+                    continue
+                try:
+                    v = float(val)
+                except ValueError:
+                    continue
+                mm, dd = int(m.group(1)), int(m.group(2))
+                y = yr + 1 if mm < mon else yr
+                if not 0.3 <= v <= 15:
+                    raise FetchError("EIA page: value outside plausible $/gal range; parsing aborted")
+                pts.append((_dt.date(y, mm, dd).isoformat(), v))
     if len(pts) < 5:
-        raise FetchError("EIA API: fewer than 5 weekly observations returned")
-    pts.sort(reverse=True)
+        raise FetchError("EIA page: weekly table not found or fewer than 5 observations (layout may have changed)")
+    return pts
+
+
+def _jet_obs(pts, now, path, note=""):
+    pts = sorted(pts, reverse=True)
     (p0, v0), (p4, v4) = pts[0], pts[4]
     chg = (v0 / v4 - 1) * 100
-    return make_obs(round(chg, 2), f"{chg:+.2f}% (${v0:.3f}/gal week of {p0} vs ${v4:.3f} week of {p4})", p0, now,
-                    details={"latest": v0, "latest_period": p0, "base": v4, "base_period": p4})
+    return make_obs(round(chg, 2), f"{chg:+.2f}% (${v0:.3f}/gal week ending {p0} vs ${v4:.3f} week ending {p4})", p0, now,
+                    note=note, details={"latest": v0, "latest_period": p0, "base": v4, "base_period": p4, "access_path": path})
+
+
+def fetch_eia_jet(cfg, get=http_get, now=None):
+    key = cfg.get("EIA_API_KEY")
+    api_error = None
+    if key:
+        try:
+            data = _json(get("https://api.eia.gov/v2/seriesid/PET.EER_EPJK_PF4_RGC_DPG.W", params={"api_key": key}), "EIA API")
+            if isinstance(data, dict) and data.get("error"):
+                raise FetchError(f"EIA API: {data.get('error')}")
+            pts = []
+            for r in ((data.get("response") or {}).get("data")) or []:
+                try:
+                    pts.append((str(r["period"]), float(r["value"])))
+                except (KeyError, TypeError, ValueError):
+                    continue
+            if len(pts) < 5:
+                raise FetchError("EIA API: fewer than 5 weekly observations returned")
+            return _jet_obs(pts, now, "EIA API v2")
+        except FetchError as ex:
+            api_error = str(ex)
+    res = get("https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx",
+              params={"n": "PET", "s": "EER_EPJK_PF4_RGC_DPG", "f": "W"}, headers={"User-Agent": _ua(cfg)})
+    try:
+        if not res.ok:
+            raise FetchError(f"EIA page: {res.error}")
+        pts = parse_eia_weekly_page(res.text)
+    except FetchError as ex:
+        prefix = f"{api_error}; " if api_error else "No EIA_API_KEY configured; "
+        raise FetchError(prefix + f"keyless EIA page fallback also failed: {ex}")
+    note = "Read from EIA's public weekly history page (keyless fallback; same EIA series)."
+    if api_error:
+        note += f" EIA API failed: {api_error}"
+    return _jet_obs(pts, now, "EIA public history page (keyless)", note)
 
 
 FETCHERS = {
